@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فرم ثبت‌نام</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>فرم ثبت‌نام</h1>
+    <p class="subtitle">اطلاعات خود را وارد کنید</p>
+
+    <form id="registrationForm">
+      <label for="firstName">نام</label>
+      <input id="firstName" name="firstName" type="text" maxlength="60" autocomplete="given-name" required>
+
+      <label for="lastName">نام خانوادگی</label>
+      <input id="lastName" name="lastName" type="text" maxlength="60" autocomplete="family-name" required>
+
+      <label for="age">سن</label>
+      <input id="age" name="age" type="number" min="1" max="120" required>
+
+      <label for="phone">شماره تماس</label>
+      <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" required>
+
+      <button id="submitBtn" type="submit">ثبت‌نام</button>
+      <p id="message" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
