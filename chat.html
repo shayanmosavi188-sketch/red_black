@@ -1,0 +1,42 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <title>گفت‌وگو | Red Black</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="container">
+    <section class="panel">
+
+      <h1 id="chatTitle">گفت‌وگوی خصوصی</h1>
+      <p class="subtitle">پیام‌های شما به‌صورت خصوصی نمایش داده می‌شوند.</p>
+
+      <div id="chatBox" class="chat-box">
+        <p id="message">در حال دریافت پیام‌ها...</p>
+      </div>
+
+      <form id="chatForm" class="chat-form">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="پیام خود را بنویسید..."
+          maxlength="2000"
+          autocomplete="off"
+          required
+        >
+        <button id="sendBtn" type="submit">ارسال</button>
+      </form>
+
+      <button id="backBtn" type="button">بازگشت به کاربران</button>
+
+    </section>
+  </main>
+
+  <script src="chat.js"></script>
+</body>
+</html>
