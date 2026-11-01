@@ -17,6 +17,18 @@ form.addEventListener("submit", async (event) => {
   data.phone = data.phone.replace(/\s/g, "");
   data.age = Number(data.age);
 
+  if (!data.firstName || !data.lastName) {
+    message.textContent = "نام و نام خانوادگی را وارد کنید.";
+    message.className = "error";
+    return;
+  }
+
+  if (!Number.isInteger(data.age) || data.age < 1 || data.age > 120) {
+    message.textContent = "سن واردشده معتبر نیست.";
+    message.className = "error";
+    return;
+  }
+
   if (!/^09\d{9}$/.test(data.phone)) {
     message.textContent = "شماره تماس باید ۱۱ رقم و با 09 شروع شود.";
     message.className = "error";
@@ -47,7 +59,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.message || "ثبت‌نام انجام نشد.");
     }
 
-    message.textContent = "ثبت‌نام با موفقیت انجام شد. در حال انتقال...";
+    message.textContent = "ثبت‌نام با موفقیت انجام شد.";
     message.className = "success";
 
     form.reset();
@@ -57,7 +69,9 @@ form.addEventListener("submit", async (event) => {
     }, 1500);
 
   } catch (error) {
-    message.textContent = error.message || "ارتباط با سرور برقرار نشد.";
+    message.textContent =
+      error.message || "ارتباط با سرور برقرار نشد.";
+
     message.className = "error";
 
   } finally {
