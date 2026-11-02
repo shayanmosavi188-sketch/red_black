@@ -1,14 +1,18 @@
+
 import { defineConfig } from "vite";
 import { resolve } from "path";
+import { fileURLToPath } from "url";
+
+const rootDir = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        login: resolve(__dirname, "login.html"),
-        users: resolve(__dirname, "users.html"),
-        chat: resolve(__dirname, "chat.html")
+        main: resolve(rootDir, "index.html"),
+        login: resolve(rootDir, "login.html"),
+        users: resolve(rootDir, "users.html"),
+        chat: resolve(rootDir, "chat.html")
       }
     }
   }
