@@ -1,23 +1,31 @@
 
+  
+import { auth } from "./firebase.js";
+import {
+  onAuthStateChanged,
+  signOut
+} from "firebase/auth";
+
 const userList = document.getElementById("userList");
+const loadingMessage = document.getElementById("loadingMessage");
 const message = document.getElementById("message");
 const logoutBtn = document.getElementById("logoutBtn");
 
-const token = localStorage.getItem("userToken");
-const currentUser = JSON.parse(
-  localStorage.getItem("userInfo") || "null"
-);
+onAuthStateChanged(auth, async (currentUser) => {
+  if (!currentUser) {
+    window.location.href = "login.html";
+    return;
+  }
 
-if (!token || !currentUser) {
-  window.location.replace("login.html");
-}
-
-async function loadUsers() {
   try {
+    loadingMessage.textContent = "در حال دریافت کاربران...";
+
+    const token = await currentUser.getIdToken();
+
     const response = await fetch("/api/users", {
       method: "GET",
       headers: {
-        "x-user-token": token
+        Authorization: `Bearer ${token}`
       }
     });
 
@@ -27,28 +35,29 @@ async function loadUsers() {
       throw new Error(result.message || "دریافت کاربران ناموفق بود.");
     }
 
-    userList.innerHTML = "";
+    userList.replaceChildren();
 
-    if (!result.users || result.users.length === 0) {
-      userList.textContent = "هنوز کاربر دیگری ثبت‌نام نکرده است.";
+    if (result.users.length === 0) {
+      loadingMessage.textContent = "هنوز کاربر دیگری ثبت‌نام نکرده است.";
       return;
     }
+
+    loadingMessage.textContent = "";
 
     result.users.forEach((user) => {
       const item = document.createElement("div");
       item.className = "user-item";
 
-      const name = document.createElement("strong");
-      name.textContent = `${user.first_name} ${user.last_name}`;
+      const name = document.createElement("span");
+      name.textContent = `${user.firstName} ${user.lastName}`;
 
-      item.appendChild(name);
+      const age = document.createElement("span");
+      age.textContent = `${user.age} سال`;
+
+      item.append(name, age);
 
       item.addEventListener("click", () => {
-        sessionStorage.setItem("selectedUser", JSON.stringify({
-          id: user.id,
-          name: `${user.first_name} ${user.last_name}`
-        }));
-
+        sessionStorage.setItem("selectedUser", JSON.stringify(user));
         window.location.href = "chat.html";
       });
 
@@ -56,19 +65,19 @@ async function loadUsers() {
     });
 
   } catch (error) {
-    message.textContent = error.message;
+    loadingMessage.textContent = "";
+    message.textContent = error.message || "خطا در دریافت کاربران.";
     message.className = "error";
   }
-}
-
-logoutBtn.addEventListener("click", () => {
-  localStorage.removeItem("userToken");
-  localStorage.removeItem("userInfo");
-  sessionStorage.removeItem("selectedUser");
-
-  window.location.replace("login.html");
 });
 
-if (token && currentUser) {
-  loadUsers();
-}
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    sessionStorage.removeItem("selectedUser");
+    window.location.href = "login.html";
+  } catch (error) {
+    message.textContent = "خروج از حساب انجام نشد.";
+    message.className = "error";
+  }
+});
