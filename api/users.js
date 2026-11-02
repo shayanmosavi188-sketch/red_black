@@ -1,42 +1,49 @@
 
-module.exports = async (req, res) => {
+import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+
+export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({
       success: false,
-      message: "Method not allowed"
-    });
-  }
-
-  const apiUrl = process.env.PHONE_USERS_API_URL;
-  const apiToken = process.env.API_TOKEN;
-  const userToken = req.headers["x-user-token"];
-
-  if (!apiUrl || !apiToken || !userToken) {
-    return res.status(500).json({
-      success: false,
-      message: "Server configuration is incomplete"
+      message: "متد درخواست مجاز نیست."
     });
   }
 
   try {
-    const response = await fetch(apiUrl, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${apiToken}`,
-        "x-user-token": userToken
-      }
+    const authorization = req.headers.authorization || "";
+
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({
+        success: false,
+        message: "ابتدا وارد حساب کاربری شوید."
+      });
+    }
+
+    const idToken = authorization.slice(7);
+    const decodedToken = await adminAuth.verifyIdToken(idToken);
+
+    const snapshot = await adminDb.collection("users").get();
+
+    const users = snapshot.docs
+      .filter((doc) => doc.id !== decodedToken.uid)
+      .map((doc) => ({
+        id: doc.id,
+        firstName: doc.data().firstName,
+        lastName: doc.data().lastName,
+        age: doc.data().age
+      }));
+
+    return res.status(200).json({
+      success: true,
+      users
     });
-
-    const result = await response.json();
-
-    return res.status(response.status).json(result);
 
   } catch (error) {
     console.error("Users API error:", error.message);
 
-    return res.status(502).json({
+    return res.status(401).json({
       success: false,
-      message: "Could not connect to users server"
+      message: "دریافت فهرست کاربران انجام نشد."
     });
   }
-};
+}
