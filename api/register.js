@@ -1,42 +1,140 @@
 
-module.exports = async (req, res) => {
+import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+import bcrypt from "bcryptjs";
+import { FieldValue } from "firebase-admin/firestore";
+
+function normalizePhone(phone) {
+  let value = String(phone || "").replace(/[\s()-]/g, "");
+
+  if (/^09\d{9}$/.test(value)) {
+    return "+98" + value.slice(1);
+  }
+
+  if (/^989\d{9}$/.test(value)) {
+    return "+" + value;
+  }
+
+  if (/^\+989\d{9}$/.test(value)) {
+    return value;
+  }
+
+  return null;
+}
+
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
-      message: "Method not allowed"
+      message: "متد درخواست مجاز نیست."
     });
   }
 
-  const apiUrl = process.env.PHONE_API_URL;
-  const apiToken = process.env.API_TOKEN;
-
-  if (!apiUrl || !apiToken) {
-    return res.status(500).json({
-      success: false,
-      message: "Server configuration is incomplete"
-    });
-  }
+  let createdUid = null;
 
   try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiToken}`
-      },
-      body: JSON.stringify(req.body || {})
+    const {
+      firstName,
+      lastName,
+      age,
+      phone,
+      password
+    } = req.body || {};
+
+    const normalizedPhone = normalizePhone(phone);
+    const parsedAge = Number(age);
+
+    if (
+      !firstName?.trim() ||
+      !lastName?.trim() ||
+      !normalizedPhone ||
+      !Number.isInteger(parsedAge) ||
+      parsedAge < 1 ||
+      parsedAge > 120 ||
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "اطلاعات واردشده معتبر نیست."
+      });
+    }
+
+    const credentialRef = adminDb
+      .collection("phoneCredentials")
+      .doc(normalizedPhone);
+
+    const existing = await credentialRef.get();
+
+    if (existing.exists) {
+      return res.status(409).json({
+        success: false,
+        message: "این شماره قبلاً ثبت شده است."
+      });
+    }
+
+    const user = await adminAuth.createUser({
+      displayName: `${firstName.trim()} ${lastName.trim()}`
     });
 
-    const result = await response.json();
+    createdUid = user.uid;
 
-    return res.status(response.status).json(result);
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await adminDb.runTransaction(async (transaction) => {
+      const credential = await transaction.get(credentialRef);
+
+      if (credential.exists) {
+        throw new Error("PHONE_ALREADY_REGISTERED");
+      }
+
+      transaction.set(credentialRef, {
+        uid: user.uid,
+        passwordHash,
+        phone: normalizedPhone,
+        createdAt: FieldValue.serverTimestamp()
+      });
+
+      transaction.set(
+        adminDb.collection("users").doc(user.uid),
+        {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          age: parsedAge,
+          createdAt: FieldValue.serverTimestamp()
+        }
+      );
+    });
+
+    const customToken = await adminAuth.createCustomToken(user.uid);
+
+    return res.status(201).json({
+      success: true,
+      message: "ثبت‌نام با موفقیت انجام شد.",
+      token: customToken
+    });
 
   } catch (error) {
-    console.error("Phone API error:", error.message);
+    if (createdUid) {
+      try {
+        await adminAuth.deleteUser(createdUid);
+      } catch (cleanupError) {
+        console.error("User cleanup failed.");
+      }
+    }
 
-    return res.status(502).json({
+    if (error.message === "PHONE_ALREADY_REGISTERED") {
+      return res.status(409).json({
+        success: false,
+        message: "این شماره قبلاً ثبت شده است."
+      });
+    }
+
+    console.error("Registration error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: "Could not connect to registration server"
+      message: "ثبت‌نام انجام نشد. دوباره تلاش کنید."
     });
   }
-};
+}
