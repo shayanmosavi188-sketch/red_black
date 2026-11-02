@@ -1,3 +1,5 @@
+import { auth } from "./firebase.js";
+import { signInWithCustomToken } from "firebase/auth";
 
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
@@ -8,52 +10,39 @@ form.addEventListener("submit", async (event) => {
 
   message.textContent = "";
   message.className = "";
-
-  const formData = new FormData(form);
-  const data = Object.fromEntries(formData.entries());
-
-  data.phone = data.phone.replace(/\s/g, "");
-
-  if (!/^09\d{9}$/.test(data.phone)) {
-    message.textContent = "شماره تماس معتبر نیست.";
-    message.className = "error";
-    return;
-  }
-
   loginBtn.disabled = true;
-  loginBtn.textContent = "در حال ورود...";
 
   try {
+    const formData = new FormData(form);
+
+    const phone = formData.get("phone").trim();
+    const password = formData.get("password");
+
     const response = await fetch("/api/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify({ phone, password })
     });
 
     const result = await response.json();
 
-    if (!response.ok || !result.success || !result.token) {
-      throw new Error(result.message || "ورود انجام نشد.");
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "ورود ناموفق بود.");
     }
 
-    localStorage.setItem("userToken", result.token);
-    localStorage.setItem("userInfo", JSON.stringify(result.user));
+    await signInWithCustomToken(auth, result.token);
 
-    message.textContent = "ورود موفق بود. در حال انتقال...";
+    message.textContent = "ورود موفقیت‌آمیز بود.";
     message.className = "success";
 
-    setTimeout(() => {
-      window.location.href = "users.html";
-    }, 1000);
+    window.location.href = "users.html";
 
   } catch (error) {
-    message.textContent = error.message || "ارتباط با سرور برقرار نشد.";
+    message.textContent = error.message || "خطا در ورود.";
     message.className = "error";
-
   } finally {
     loginBtn.disabled = false;
-    loginBtn.textContent = "ورود به حساب";
   }
 });
