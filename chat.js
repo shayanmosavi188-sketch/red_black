@@ -1,127 +1,165 @@
 
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "firebase/auth";
+import {
+  collection,
+  doc,
+  setDoc,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp
+} from "firebase/firestore";
+
+const chatTitle = document.getElementById("chatTitle");
 const chatBox = document.getElementById("chatBox");
+const message = document.getElementById("message");
 const chatForm = document.getElementById("chatForm");
 const messageInput = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
-const chatTitle = document.getElementById("chatTitle");
 const backBtn = document.getElementById("backBtn");
 
-const token = localStorage.getItem("userToken");
-const currentUser = JSON.parse(
-  localStorage.getItem("userInfo") || "null"
-);
+let currentUser = null;
+let selectedUser = null;
+let unsubscribeMessages = null;
+let chatId = null;
 
-const selectedUser = JSON.parse(
-  sessionStorage.getItem("selectedUser") || "null"
-);
-
-if (!token || !currentUser) {
-  window.location.replace("login.html");
+try {
+  selectedUser = JSON.parse(
+    sessionStorage.getItem("selectedUser")
+  );
+} catch {
+  selectedUser = null;
 }
-
-if (!selectedUser) {
-  window.location.replace("users.html");
-}
-
-if (token && currentUser && selectedUser) {
-  chatTitle.textContent = `گفت‌وگو با ${selectedUser.name}`;
-}
-
-function showMessage(text, type) {
-  const item = document.createElement("div");
-  item.className = `message ${type}`;
-  item.textContent = text;
-  chatBox.appendChild(item);
-}
-
-async function loadMessages() {
-  if (!token || !selectedUser) return;
-
-  try {
-    const response = await fetch(
-      `/api/messages?userId=${encodeURIComponent(selectedUser.id)}`,
-      {
-        method: "GET",
-        headers: {
-          "x-user-token": token
-        }
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "دریافت پیام‌ها ناموفق بود.");
-    }
-
-    chatBox.innerHTML = "";
-
-    if (!result.messages || result.messages.length === 0) {
-      const empty = document.createElement("p");
-      empty.textContent = "هنوز پیامی ردوبدل نشده است.";
-      chatBox.appendChild(empty);
-      return;
-    }
-
-    result.messages.forEach((msg) => {
-      const type = Number(msg.sender_id) === Number(currentUser.id)
-        ? "sent"
-        : "received";
-
-      showMessage(msg.message, type);
-    });
-
-    chatBox.scrollTop = chatBox.scrollHeight;
-
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-chatForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const message = messageInput.value.trim();
-
-  if (!message) return;
-
-  sendBtn.disabled = true;
-
-  try {
-    const response = await fetch("/api/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-user-token": token
-      },
-      body: JSON.stringify({
-        receiverId: selectedUser.id,
-        message: message
-      })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "ارسال پیام انجام نشد.");
-    }
-
-    messageInput.value = "";
-    await loadMessages();
-
-  } catch (error) {
-    alert(error.message || "ارتباط با سرور برقرار نشد.");
-  } finally {
-    sendBtn.disabled = false;
-    messageInput.focus();
-  }
-});
 
 backBtn.addEventListener("click", () => {
   window.location.href = "users.html";
 });
 
-if (token && selectedUser) {
-  loadMessages();
-  setInterval(loadMessages, 5000);
-}
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  currentUser = user;
+
+  if (
+    !selectedUser ||
+    !selectedUser.id ||
+    selectedUser.id === currentUser.uid
+  ) {
+    window.location.href = "users.html";
+    return;
+  }
+
+  chatTitle.textContent =
+    `${selectedUser.firstName} ${selectedUser.lastName}`;
+
+  const participants = [
+    currentUser.uid,
+    selectedUser.id
+  ].sort();
+
+  chatId = participants.join("_");
+
+  try {
+    const chatRef = doc(db, "chats", chatId);
+
+    await setDoc(
+      chatRef,
+      {
+        participants,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    const messagesRef = collection(
+      db,
+      "chats",
+      chatId,
+      "messages"
+    );
+
+    const messagesQuery = query(
+      messagesRef,
+      orderBy("createdAt", "asc")
+    );
+
+    unsubscribeMessages = onSnapshot(
+      messagesQuery,
+      (snapshot) => {
+        chatBox.replaceChildren();
+
+        snapshot.forEach((messageDoc) => {
+          const data = messageDoc.data();
+
+          const item = document.createElement("div");
+
+          item.className =
+            data.senderId === currentUser.uid
+              ? "message sent"
+              : "message received";
+
+          item.textContent = data.text || "";
+
+          chatBox.appendChild(item);
+        });
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+      },
+      (error) => {
+        message.textContent =
+          "دریافت پیام‌ها با خطا مواجه شد.";
+        message.className = "error";
+        console.error("Messages listener error:", error);
+      }
+    );
+
+  } catch (error) {
+    message.textContent =
+      "اتصال به گفت‌وگو انجام نشد.";
+    message.className = "error";
+    console.error("Chat setup error:", error);
+  }
+});
+
+chatForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const text = messageInput.value.trim();
+
+  if (!text || !currentUser || !chatId) return;
+
+  sendBtn.disabled = true;
+
+  try {
+    await addDoc(
+      collection(db, "chats", chatId, "messages"),
+      {
+        text,
+        senderId: currentUser.uid,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    messageInput.value = "";
+    message.textContent = "";
+
+  } catch (error) {
+    message.textContent = "ارسال پیام انجام نشد.";
+    message.className = "error";
+    console.error("Send message error:", error);
+
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+
+window.addEventListener("beforeunload", () => {
+  if (unsubscribeMessages) {
+    unsubscribeMessages();
+  }
+});
