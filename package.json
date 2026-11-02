@@ -9,7 +9,8 @@
     "build": "vite build"
   },
   "dependencies": {
-    "firebase": "^12.5.0"
+    "bcryptjs": "^3.0.2",
+    "firebase": "^12.5.0",
     "firebase-admin": "^13.5.0"
   },
   "devDependencies": {
