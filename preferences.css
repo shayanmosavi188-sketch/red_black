@@ -197,6 +197,28 @@ body {
   .quiz-header {
     margin-bottom: 25px;
   }
+  
+.result-section {
+  grid-column: 1 / -1;
+  padding: 18px;
+  background: #202020;
+  border: 1px solid #383838;
+  border-radius: 15px;
+  margin-bottom: 12px;
+}
+
+.result-section h3 {
+  color: #ff4560;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.result-section p {
+  color: #ddd;
+  line-height: 2.2;
+  font-size: 13px;
+}
+
 
   .quiz-content {
     padding: 22px 17px;
