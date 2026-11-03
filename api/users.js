@@ -26,12 +26,20 @@ export default async function handler(req, res) {
 
     const users = snapshot.docs
       .filter((doc) => doc.id !== decodedToken.uid)
-      .map((doc) => ({
-        id: doc.id,
-        firstName: doc.data().firstName,
-        lastName: doc.data().lastName,
-        age: doc.data().age
-      }));
+      .map((doc) => {
+        const data = doc.data();
+
+        return {
+          id: doc.id,
+          firstName: data.firstName || "",
+          lastName: data.lastName || "",
+          age: data.age || null,
+          myType: Array.isArray(data.myType) ? data.myType : [],
+          myRedFlags: Array.isArray(data.myRedFlags)
+            ? data.myRedFlags
+            : []
+        };
+      });
 
     return res.status(200).json({
       success: true,
