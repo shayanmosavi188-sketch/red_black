@@ -1,4 +1,6 @@
 
+import { auth } from "./firebase.js";
+
 const questions = [
   {
     category: "type",
@@ -75,6 +77,7 @@ const questions = [
 ];
 
 let currentQuestion = 0;
+let isSaving = false;
 
 const answers = questions.map(() => []);
 
@@ -125,6 +128,8 @@ function renderQuestion() {
 
   backButton.disabled = currentQuestion === 0;
 
+  nextButton.disabled = isSaving;
+
   nextButton.textContent =
     currentQuestion === questions.length - 1
       ? "مشاهده نتیجه ❤️"
@@ -137,63 +142,133 @@ function toggleOption(index) {
   if (selected.includes(index)) {
     answers[currentQuestion] = selected.filter(item => item !== index);
   } else {
-    if (selected.length >= 6) {
-      return;
-    }
-
+    if (selected.length >= 6) return;
     selected.push(index);
   }
 
   renderQuestion();
 }
 
-nextButton.addEventListener("click", () => {
+nextButton.addEventListener("click", async () => {
+  if (isSaving) return;
+
   if (currentQuestion < questions.length - 1) {
     currentQuestion++;
     renderQuestion();
   } else {
-    showResult();
+    await savePreferences();
   }
 });
 
 backButton.addEventListener("click", () => {
-  if (currentQuestion > 0) {
+  if (currentQuestion > 0 && !isSaving) {
     currentQuestion--;
     renderQuestion();
   }
 });
 
-function showResult() {
-  const typeAnswers = [];
-  const redFlagAnswers = [];
+async function savePreferences() {
+  const user = auth.currentUser;
+
+  if (!user) {
+    questionDescription.textContent =
+      "برای ذخیره سلیقه‌ات اول وارد حساب کاربری شو.";
+    return;
+  }
+
+  const myType = [];
+  const myRedFlags = [];
 
   questions.forEach((question, questionIndex) => {
     answers[questionIndex].forEach(optionIndex => {
       const selectedOption = question.options[optionIndex];
 
       if (question.category === "type") {
-        typeAnswers.push(selectedOption);
+        myType.push(selectedOption);
       } else {
-        redFlagAnswers.push(selectedOption);
+        myRedFlags.push(selectedOption);
       }
     });
   });
 
+  isSaving = true;
+  nextButton.disabled = true;
+  nextButton.textContent = "در حال ذخیره...";
+
+  try {
+    const idToken = await user.getIdToken();
+
+    const response = await fetch("/api/preferences", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify({
+        myType,
+        myRedFlags
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "ذخیره اطلاعات ناموفق بود.");
+    }
+
+    showResult(myType, myRedFlags);
+
+  } catch (error) {
+    console.error("Save preferences error:", error);
+
+    questionDescription.textContent =
+      error.message || "ذخیره اطلاعات انجام نشد. دوباره تلاش کن.";
+
+    nextButton.textContent = "تلاش مجدد 🔄";
+
+  } finally {
+    isSaving = false;
+
+    if (nextButton.style.display !== "none") {
+      nextButton.disabled = false;
+    }
+  }
+}
+
+function showResult(typeAnswers, redFlagAnswers) {
   questionCategory.textContent = "❤️ YOUR RED BLACK PROFILE";
-  questionTitle.textContent = "سلیقه‌ات رو پیدا کردیم!";
-  questionDescription.textContent = "اینم خلاصه انتخاب‌های تو 😎";
+  questionTitle.textContent = "سلیقه‌ات با موفقیت ذخیره شد!";
+  questionDescription.textContent = "حالا پروفایلت آماده‌ست 😎";
 
-  optionsContainer.innerHTML = `
-    <div class="result-section">
-      <h3>❤️ My Type</h3>
-      <p>${typeAnswers.length ? typeAnswers.join("، ") : "هنوز انتخابی نکردی"}</p>
-    </div>
+  optionsContainer.innerHTML = "";
 
-    <div class="result-section">
-      <h3>🚩 My Red Flags</h3>
-      <p>${redFlagAnswers.length ? redFlagAnswers.join("، ") : "هنوز انتخابی نکردی"}</p>
-    </div>
-  `;
+  const typeSection = document.createElement("div");
+  typeSection.className = "result-section";
+
+  const typeTitle = document.createElement("h3");
+  typeTitle.textContent = "❤️ My Type";
+
+  const typeText = document.createElement("p");
+  typeText.textContent = typeAnswers.length
+    ? typeAnswers.join("، ")
+    : "هنوز انتخابی نکردی";
+
+  typeSection.append(typeTitle, typeText);
+
+  const redSection = document.createElement("div");
+  redSection.className = "result-section";
+
+  const redTitle = document.createElement("h3");
+  redTitle.textContent = "🚩 My Red Flags";
+
+  const redText = document.createElement("p");
+  redText.textContent = redFlagAnswers.length
+    ? redFlagAnswers.join("، ")
+    : "هنوز انتخابی نکردی";
+
+  redSection.append(redTitle, redText);
+
+  optionsContainer.append(typeSection, redSection);
 
   questionNumber.textContent = "کوییز تموم شد!";
   progressPercent.textContent = "۱۰۰٪";
@@ -204,4 +279,3 @@ function showResult() {
 }
 
 renderQuestion();
-
