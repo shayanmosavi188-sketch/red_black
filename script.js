@@ -1,5 +1,4 @@
 
-
 import { auth } from "./firebase.js";
 import { signInWithCustomToken } from "firebase/auth";
 
@@ -12,6 +11,7 @@ form.addEventListener("submit", async (event) => {
 
   message.textContent = "";
   message.className = "";
+
   submitBtn.disabled = true;
 
   try {
@@ -44,13 +44,15 @@ form.addEventListener("submit", async (event) => {
     message.textContent = "ثبت‌نام با موفقیت انجام شد.";
     message.className = "success";
 
-    window.location.href = "users.html";
+    window.location.href = "preferences.html";
 
   } catch (error) {
-    message.textContent = error.message || "خطا در ثبت‌نام.";
+    message.textContent =
+      error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
+
     message.className = "error";
+
   } finally {
     submitBtn.disabled = false;
   }
 });
-    
