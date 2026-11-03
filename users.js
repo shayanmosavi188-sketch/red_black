@@ -1,5 +1,4 @@
 
-  
 import { auth } from "./firebase.js";
 import {
   onAuthStateChanged,
@@ -52,9 +51,37 @@ onAuthStateChanged(auth, async (currentUser) => {
       name.textContent = `${user.firstName} ${user.lastName}`;
 
       const age = document.createElement("span");
-      age.textContent = `${user.age} سال`;
+      age.textContent = user.age ? `${user.age} سال` : "";
 
-      item.append(name, age);
+      const typeTitle = document.createElement("h4");
+      typeTitle.textContent = "❤️ سلیقه من";
+
+      const typeContent = document.createElement("p");
+      typeContent.textContent =
+        user.myType?.length
+          ? user.myType.join("، ")
+          : "هنوز سلیقه‌اش رو ثبت نکرده.";
+
+      const redFlagsTitle = document.createElement("h4");
+      redFlagsTitle.textContent = "🚩 خط قرمزهای من";
+
+      const redFlagsContent = document.createElement("p");
+      redFlagsContent.textContent =
+        user.myRedFlags?.length
+          ? user.myRedFlags.join("، ")
+          : "هنوز خط قرمزی ثبت نکرده.";
+
+      const profileInfo = document.createElement("div");
+      profileInfo.className = "user-preferences";
+
+      profileInfo.append(
+        typeTitle,
+        typeContent,
+        redFlagsTitle,
+        redFlagsContent
+      );
+
+      item.append(name, age, profileInfo);
 
       item.addEventListener("click", () => {
         sessionStorage.setItem("selectedUser", JSON.stringify(user));
