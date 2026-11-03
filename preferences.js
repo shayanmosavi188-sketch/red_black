@@ -93,7 +93,6 @@ const nextButton = document.getElementById("nextButton");
 
 function renderQuestion() {
   const question = questions[currentQuestion];
-
   const progress = Math.round(((currentQuestion + 1) / questions.length) * 100);
 
   questionNumber.textContent = `سؤال ${currentQuestion + 1} از ${questions.length}`;
@@ -106,7 +105,7 @@ function renderQuestion() {
   questionTitle.textContent = question.title;
   questionDescription.textContent = question.description;
 
-  optionsContainer.innerHTML = "";
+  optionsContainer.replaceChildren();
 
   question.options.forEach((option, index) => {
     const button = document.createElement("button");
@@ -119,15 +118,11 @@ function renderQuestion() {
       button.classList.add("selected");
     }
 
-    button.addEventListener("click", () => {
-      toggleOption(index);
-    });
-
+    button.addEventListener("click", () => toggleOption(index));
     optionsContainer.appendChild(button);
   });
 
   backButton.disabled = currentQuestion === 0;
-
   nextButton.disabled = isSaving;
 
   nextButton.textContent =
@@ -142,7 +137,6 @@ function toggleOption(index) {
   if (selected.includes(index)) {
     answers[currentQuestion] = selected.filter(item => item !== index);
   } else {
-    if (selected.length >= 6) return;
     selected.push(index);
   }
 
@@ -204,10 +198,7 @@ async function savePreferences() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`
       },
-      body: JSON.stringify({
-        myType,
-        myRedFlags
-      })
+      body: JSON.stringify({ myType, myRedFlags })
     });
 
     const result = await response.json();
@@ -228,10 +219,6 @@ async function savePreferences() {
 
   } finally {
     isSaving = false;
-
-    if (nextButton.style.display !== "none") {
-      nextButton.disabled = false;
-    }
   }
 }
 
@@ -240,7 +227,7 @@ function showResult(typeAnswers, redFlagAnswers) {
   questionTitle.textContent = "سلیقه‌ات با موفقیت ذخیره شد!";
   questionDescription.textContent = "حالا پروفایلت آماده‌ست 😎";
 
-  optionsContainer.innerHTML = "";
+  optionsContainer.replaceChildren();
 
   const typeSection = document.createElement("div");
   typeSection.className = "result-section";
@@ -268,7 +255,15 @@ function showResult(typeAnswers, redFlagAnswers) {
 
   redSection.append(redTitle, redText);
 
-  optionsContainer.append(typeSection, redSection);
+  const usersButton = document.createElement("button");
+  usersButton.type = "button";
+  usersButton.textContent = "ورود به صفحه کاربران ←";
+
+  usersButton.addEventListener("click", () => {
+    window.location.href = "users.html";
+  });
+
+  optionsContainer.append(typeSection, redSection, usersButton);
 
   questionNumber.textContent = "کوییز تموم شد!";
   progressPercent.textContent = "۱۰۰٪";
