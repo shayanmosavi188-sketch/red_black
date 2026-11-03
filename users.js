@@ -9,6 +9,11 @@ const userList = document.getElementById("userList");
 const loadingMessage = document.getElementById("loadingMessage");
 const message = document.getElementById("message");
 const logoutBtn = document.getElementById("logoutBtn");
+const preferencesBtn = document.getElementById("preferencesBtn");
+
+preferencesBtn.addEventListener("click", () => {
+  window.location.href = "preferences.html";
+});
 
 onAuthStateChanged(auth, async (currentUser) => {
   if (!currentUser) {
