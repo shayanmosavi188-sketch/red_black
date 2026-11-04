@@ -1,0 +1,128 @@
+import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      success: false,
+      message: "متد درخواست مجاز نیست."
+    });
+  }
+
+  try {
+    const authorization = req.headers.authorization || "";
+
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({
+        success: false,
+        message: "ابتدا وارد حساب کاربری شو."
+      });
+    }
+
+    const idToken = authorization.slice(7);
+    const decodedToken = await adminAuth.verifyIdToken(idToken);
+
+    const userRef = adminDb.collection("users").doc(decodedToken.uid);
+    const userSnapshot = await userRef.get();
+
+    if (!userSnapshot.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "اطلاعات حساب کاربری پیدا نشد."
+      });
+    }
+
+    const gender = userSnapshot.data().gender;
+
+    if (!["male", "female"].includes(gender)) {
+      return res.status(400).json({
+        success: false,
+        message: "جنسیت حساب کاربری معتبر نیست."
+      });
+    }
+
+    const { myProfile, profileDetails } = req.body || {};
+
+    const categories = ["personality", "style", "interests"];
+
+    if (
+      !myProfile ||
+      typeof myProfile !== "object" ||
+      Array.isArray(myProfile) ||
+      !Array.isArray(profileDetails) ||
+      profileDetails.length > 72
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "اطلاعات پروفایل معتبر نیست."
+      });
+    }
+
+    for (const category of categories) {
+      if (
+        !Array.isArray(myProfile[category]) ||
+        myProfile[category].length > 24 ||
+        !myProfile[category].every(
+          item =>
+            typeof item === "string" &&
+            item.trim().length > 0 &&
+            item.length <= 100
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "پاسخ‌های پروفایل معتبر نیستند."
+        });
+      }
+    }
+
+    const validDetails = profileDetails.every(item =>
+      item &&
+      typeof item === "object" &&
+      typeof item.questionId === "string" &&
+      item.questionId.length <= 50 &&
+      categories.includes(item.category) &&
+      typeof item.optionId === "string" &&
+      item.optionId.length <= 50 &&
+      typeof item.label === "string" &&
+      item.label.trim().length > 0 &&
+      item.label.length <= 100
+    );
+
+    if (!validDetails) {
+      return res.status(400).json({
+        success: false,
+        message: "جزئیات پروفایل معتبر نیست."
+      });
+    }
+
+    const savedProfile = {
+      gender,
+      personality: myProfile.personality,
+      style: myProfile.style,
+      interests: myProfile.interests
+    };
+
+    await userRef.set(
+      {
+        myProfile: savedProfile,
+        profileDetails,
+        profileCompleted: true,
+        profileUpdatedAt: new Date()
+      },
+      { merge: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "پروفایلت با موفقیت ذخیره شد."
+    });
+
+  } catch (error) {
+    console.error("Profile API error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "ذخیره پروفایل انجام نشد."
+    });
+  }
+}
