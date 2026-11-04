@@ -576,15 +576,15 @@ function showResult(typeAnswers, redFlagAnswers) {
 
   redSection.append(redTitle, redText);
 
-  const usersButton = document.createElement("button");
-  usersButton.type = "button";
-  usersButton.textContent = "ورود به صفحه کاربران ←";
+  const profileButton = document.createElement("button");
+profileButton.type = "button";
+profileButton.textContent = "ساخت پروفایل شخصی من ←";
 
-  usersButton.addEventListener("click", () => {
-    window.location.href = "users.html";
-  });
+profileButton.addEventListener("click", () => {
+  window.location.href = "profile.html";
+});
 
-  optionsContainer.append(typeSection, redSection, usersButton);
+  optionsContainer.append(typeSection, redSection, profileButton);
 
   questionNumber.textContent = "کوییز تموم شد!";
   progressPercent.textContent = "۱۰۰٪";
