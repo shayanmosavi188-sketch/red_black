@@ -11,34 +11,44 @@
 <body>
 
   <main class="quiz-container">
+
     <header class="quiz-header">
-      <h1>MY PROFILE</h1>
+      <h1 class="logo">RED <span>BLACK</span></h1>
       <p>بذار بقیه با شخصیت واقعی خودت آشنا بشن!</p>
     </header>
 
-    <section class="quiz-progress">
+    <div class="quiz-content">
+
       <div class="progress-info">
         <span id="sectionName">شخصیت من</span>
         <span id="progressText">سؤال ۱ از ۱۲</span>
       </div>
+
       <div class="progress-bar">
         <div id="progressFill"></div>
       </div>
-    </section>
 
-    <section class="question-box">
-      <span id="questionCategory">MY PERSONALITY</span>
-      <h2 id="questionTitle">خودت رو چطور توصیف می‌کنی؟</h2>
-      <p id="questionDescription">هرچقدر دوست داری گزینه انتخاب کن.</p>
+      <section class="question-section">
+        <span id="questionCategory">MY PERSONALITY</span>
 
-      <div id="optionsContainer"></div>
-    </section>
+        <h1 id="questionTitle">
+          خودت رو چطور توصیف می‌کنی؟
+        </h1>
 
-    <p id="message"></p>
+        <p id="questionDescription">
+          هرچقدر دوست داری گزینه انتخاب کن.
+        </p>
 
-    <div class="quiz-actions">
-      <button id="backBtn" type="button">قبلی</button>
-      <button id="nextBtn" type="button">بعدی</button>
+        <div id="optionsContainer" class="options-container"></div>
+      </section>
+
+      <p id="message"></p>
+
+      <div class="quiz-actions">
+        <button id="backBtn" type="button">قبلی</button>
+        <button id="nextBtn" type="button">بعدی</button>
+      </div>
+
     </div>
   </main>
 
