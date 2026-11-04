@@ -1,85 +1,356 @@
 
-import { auth } from "./firebase.js";
+import { auth, db } from "./firebase.js";
+import { doc, getDoc } from "firebase/firestore";
 
-const questions = [
-  {
-    category: "type",
-    title: "آقاییت قراره با چه تیپی دلتو ببره؟",
-    description: "ببینیم کدوم استایل بیشتر به دلت می‌شینه 😏",
-    options: ["اسپرت و خفن 👟", "Old Money 🕶️", "لش و خیابونی 🧢", "مشکی‌پوش و مرموز 🖤", "رسمی و شیک 🤵", "هنری و خاص 🎨"]
-  },
-  {
-    category: "type",
-    title: "کراشت موهاشو چه مدلی بزنه که ضعف کنی؟",
-    description: "انتخاب با توئه، سخت نگیر 😂",
-    options: ["فر و حالت‌دار", "کوتاه و مرتب", "بلند و خاص", "فید و مدل‌دار", "ساده و طبیعی", "هر مدلی که بهش بیاد"]
-  },
-  {
-    category: "type",
-    title: "آقای جذاب قصه‌مون چه اخلاقی داشته باشه؟",
-    description: "شخصیتش از همه‌چی مهم‌تره ❤️",
-    options: ["شوخ و بامزه", "آروم و منطقی", "پر انرژی و پایه", "مهربون و رمانتیک", "مستقل و بااعتمادبه‌نفس", "مرموز و کم‌حرف"]
-  },
-  {
-    category: "type",
-    title: "قرار باشه دلتو ببره، کجا ببرتت؟",
-    description: "اولین قرار رؤیاییت کجاست؟",
-    options: ["کافه دنج ☕", "دور دور شبانه 🚗", "شهربازی 🎡", "رستوران شیک 🍽️", "پیاده‌روی و گپ 🌙", "یه سفر یهویی ✈️"]
-  },
-  {
-    category: "type",
-    title: "کدوم حرکت آقاییت قند تو دلت آب می‌کنه؟",
-    description: "اینجا سلیقه واقعیت رو رو کن!",
-    options: ["جزئیات رو یادش بمونه", "همیشه پایه خنده باشه", "با‌هات صادق باشه", "بهت توجه کنه", "حمایتت کنه", "سورپرایزت کنه"]
-  },
-  {
-    category: "type",
-    title: "آقاییت بیشتر اهل چه تفریحیه؟",
-    description: "هم‌فاز بودن خیلی مهمه!",
-    options: ["گیم و تکنولوژی 🎮", "موسیقی و هنر 🎧", "ورزش و هیجان ⚽", "فیلم و سریال 🎬", "طبیعت‌گردی 🌲", "کافه و دورهمی ☕"]
-  },
-  {
-    category: "type",
-    title: "کدوم مدل توجه بیشتر به دلت می‌شینه؟",
-    description: "هرکسی یه زبان محبت داره!",
-    options: ["حرف‌های قشنگ", "وقت گذاشتن", "هدیه‌های کوچیک", "کمک و حمایت", "پیام‌های بامزه", "به‌خاطر سپردن جزئیات"]
-  },
-  {
-    category: "type",
-    title: "جناب خاص بیشتر چه ویژگی‌ای داشته باشه؟",
-    description: "آخرین انتخاب از بخش تایپ!",
-    options: ["باهوش و اهل گفتگو", "خلاق و ایده‌پرداز", "ماجراجو و شجاع", "صبور و قابل اعتماد", "خوش‌صحبت و اجتماعی", "هدفمند و پرتلاش"]
-  },
-  {
-    category: "redFlag",
-    title: "کدوم حرکت آقاییت سریع می‌فرستتش تو لیست قرمز؟ 🚩",
-    description: "اینا رو اصلاً نمی‌پسندی؟",
-    options: ["دروغ گفتن", "کنترل‌گری", "بی‌احترامی", "بدقولی همیشگی", "بی‌توجهی عمدی", "نادیده گرفتن حد و مرز"]
-  },
-  {
-    category: "redFlag",
-    title: "کدوم رفتار جناب دردسرساز رو مخته؟",
-    description: "اینجا خط قرمزاتو مشخص کن!",
-    options: ["همیشه طلبکاره", "مسئولیت‌پذیر نیست", "همیشه مقایسه می‌کنه", "حرف‌هات رو جدی نمی‌گیره", "زود قضاوت می‌کنه", "اشتباهش رو قبول نمی‌کنه"]
-  },
-  {
-    category: "redFlag",
-    title: "چه چیزی توی رابطه برات غیرقابل قبوله؟",
-    description: "احترام و اعتماد شوخی‌بردار نیست!",
-    options: ["پنهان‌کاری", "تمسخر احساسات", "فشار آوردن برای کاری", "شکستن قول‌ها", "بازی دادن دیگران", "نادیده گرفتن رضایتت"]
-  },
-  {
-    category: "redFlag",
-    title: "آخرین تیر خلاص به آقای دردسرساز چیه؟ 🚩",
-    description: "بگو با کدوم رفتار کنار نمیای!",
-    options: ["عذرخواهی نمی‌کنه", "همیشه دیگران رو مقصر می‌دونه", "حریم خصوصی رو رعایت نمی‌کنه", "با عصبانیت برخورد می‌کنه", "حرف و عملش یکی نیست", "برای انتخاب‌هات احترام قائل نیست"]
-  }
-];
+const questionSets = {
+  female: [
+    {
+      category: "type",
+      id: "style",
+      title: "آقاییت قراره با چه تیپی بیاد سر قرار؟",
+      description: "ببینیم کدوم استایل بیشتر به دلت می‌شینه 😏",
+      options: [
+        ["sporty", "اسپرت و خفن 👟"],
+        ["old_money", "Old Money 🕶️"],
+        ["streetwear", "لش و خیابونی 🧢"],
+        ["dark", "مشکی‌پوش و مرموز 🖤"],
+        ["formal", "رسمی و شیک 🤵"],
+        ["artistic", "هنری و خاص 🎨"]
+      ]
+    },
+    {
+      category: "type",
+      id: "hair",
+      title: "کراشت موهاشو چه مدلی بزنه؟",
+      description: "انتخاب با توئه، سخت نگیر 😂",
+      options: [
+        ["curly", "فر و حالت‌دار"],
+        ["short", "کوتاه و مرتب"],
+        ["long", "بلند و خاص"],
+        ["fade", "فید و مدل‌دار"],
+        ["natural", "ساده و طبیعی"],
+        ["any", "هر مدلی که بهش بیاد"]
+      ]
+    },
+    {
+      category: "type",
+      id: "personality",
+      title: "آقای جذاب قصه‌مون چه اخلاقی داشته باشه؟",
+      description: "شخصیتش از همه‌چی مهم‌تره ❤️",
+      options: [
+        ["funny", "شوخ و بامزه"],
+        ["calm", "آروم و منطقی"],
+        ["energetic", "پر انرژی و پایه"],
+        ["kind", "مهربون و خوش‌برخورد"],
+        ["confident", "مستقل و بااعتمادبه‌نفس"],
+        ["mysterious", "مرموز و کم‌حرف"]
+      ]
+    },
+    {
+      category: "type",
+      id: "date",
+      title: "قرار باشه دلتو ببره، کجا ببرتت؟",
+      description: "اولین قرار رؤیاییت کجاست؟",
+      options: [
+        ["cafe", "کافه دنج ☕"],
+        ["drive", "دور دور 🚗"],
+        ["amusement", "شهربازی 🎡"],
+        ["restaurant", "رستوران 🍽️"],
+        ["walk", "پیاده‌روی و گپ 🌙"],
+        ["travel", "یه سفر هیجان‌انگیز ✈️"]
+      ]
+    },
+    {
+      category: "type",
+      id: "behavior",
+      title: "کدوم حرکت آقاییت قند تو دلت آب می‌کنه؟",
+      description: "اینجا سلیقه واقعیت رو رو کن!",
+      options: [
+        ["remembers", "جزئیات رو یادش بمونه"],
+        ["humor", "همیشه پایه خنده باشه"],
+        ["honest", "با‌هات صادق باشه"],
+        ["attentive", "بهت توجه کنه"],
+        ["supportive", "حمایتت کنه"],
+        ["surprise", "سورپرایزت کنه"]
+      ]
+    },
+    {
+      category: "type",
+      id: "hobbies",
+      title: "آقاییت بیشتر اهل چه تفریحیه؟",
+      description: "هم‌فاز بودن خیلی مهمه!",
+      options: [
+        ["gaming", "گیم و تکنولوژی 🎮"],
+        ["art", "موسیقی و هنر 🎧"],
+        ["sports", "ورزش و هیجان ⚽"],
+        ["movies", "فیلم و سریال 🎬"],
+        ["nature", "طبیعت‌گردی 🌲"],
+        ["cafe", "کافه و دورهمی ☕"]
+      ]
+    },
+    {
+      category: "type",
+      id: "attention",
+      title: "کدوم مدل توجه بیشتر به دلت می‌شینه؟",
+      description: "هرکسی یه زبان محبت داره!",
+      options: [
+        ["words", "حرف‌های قشنگ"],
+        ["time", "وقت گذاشتن"],
+        ["gifts", "هدیه‌های کوچیک"],
+        ["help", "کمک و حمایت"],
+        ["messages", "پیام‌های بامزه"],
+        ["details", "به‌خاطر سپردن جزئیات"]
+      ]
+    },
+    {
+      category: "type",
+      id: "qualities",
+      title: "جناب خاص چه ویژگی‌ای داشته باشه؟",
+      description: "آخرین انتخاب از بخش تایپ!",
+      options: [
+        ["smart", "باهوش و اهل گفتگو"],
+        ["creative", "خلاق و ایده‌پرداز"],
+        ["adventurous", "ماجراجو"],
+        ["trustworthy", "صبور و قابل اعتماد"],
+        ["social", "خوش‌صحبت و اجتماعی"],
+        ["ambitious", "هدفمند و پرتلاش"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag1",
+      title: "کدوم حرکت آقاییت سریع می‌فرستتش تو لیست قرمز؟ 🚩",
+      description: "اینا رو اصلاً نمی‌پسندی؟",
+      options: [
+        ["lying", "دروغ گفتن"],
+        ["controlling", "کنترل‌گری"],
+        ["disrespect", "بی‌احترامی"],
+        ["broken_promises", "بدقولی همیشگی"],
+        ["neglect", "بی‌توجهی عمدی"],
+        ["boundaries", "نادیده گرفتن حد و مرز"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag2",
+      title: "کدوم رفتار جناب دردسرساز رو مخته؟",
+      description: "اینجا خط قرمزاتو مشخص کن!",
+      options: [
+        ["entitled", "همیشه طلبکاره"],
+        ["irresponsible", "مسئولیت‌پذیر نیست"],
+        ["comparing", "همیشه مقایسه می‌کنه"],
+        ["dismissive", "حرف‌هات رو جدی نمی‌گیره"],
+        ["judgmental", "زود قضاوت می‌کنه"],
+        ["no_accountability", "اشتباهش رو قبول نمی‌کنه"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag3",
+      title: "چه چیزی برات غیرقابل قبوله؟",
+      description: "احترام و اعتماد شوخی‌بردار نیست!",
+      options: [
+        ["secrecy", "پنهان‌کاری"],
+        ["mocking", "تمسخر احساسات"],
+        ["pressure", "فشار آوردن برای کاری"],
+        ["promises", "شکستن قول‌ها"],
+        ["manipulation", "بازی دادن دیگران"],
+        ["consent", "نادیده گرفتن رضایتت"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag4",
+      title: "آخرین تیر خلاص به آقای دردسرساز چیه؟ 🚩",
+      description: "بگو با کدوم رفتار کنار نمیای!",
+      options: [
+        ["no_apology", "عذرخواهی نمی‌کنه"],
+        ["blaming", "همیشه دیگران رو مقصر می‌دونه"],
+        ["privacy", "حریم خصوصی رو رعایت نمی‌کنه"],
+        ["anger", "با عصبانیت برخورد می‌کنه"],
+        ["words_actions", "حرف و عملش یکی نیست"],
+        ["choices", "برای انتخاب‌هات احترام قائل نیست"]
+      ]
+    }
+  ],
 
+  male: [
+    {
+      category: "type",
+      id: "style",
+      title: "دوست داری دافت چی تن کنه؟ 😏",
+      description: "ببینیم کدوم استایل بیشتر به چشمت میاد!",
+      options: [
+        ["sporty", "اسپرت و راحت 👟"],
+        ["old_money", "Old Money و شیک 🕶️"],
+        ["streetwear", "لش و خیابونی 🧢"],
+        ["minimal", "مینیمال و ساده 🤍"],
+        ["formal", "رسمی و مرتب ✨"],
+        ["artistic", "هنری و متفاوت 🎨"]
+      ]
+    },
+    {
+      category: "type",
+      id: "hair",
+      title: "موهاشو چه مدلی بزنه که بگی وااای؟",
+      description: "اینجا سلیقه‌تو رو کن 😂",
+      options: [
+        ["curly", "فر و حالت‌دار"],
+        ["long", "بلند و خاص"],
+        ["short", "کوتاه و مرتب"],
+        ["ponytail", "بسته و جمع‌شده"],
+        ["natural", "ساده و طبیعی"],
+        ["any", "هر مدلی که بهش بیاد"]
+      ]
+    },
+    {
+      category: "type",
+      id: "personality",
+      title: "دختر موردعلاقه‌ت چه وایبی داشته باشه؟",
+      description: "آروم، شیطون یا یه ترکیب جذاب؟ 😎",
+      options: [
+        ["funny", "شوخ و بامزه"],
+        ["calm", "آروم و منطقی"],
+        ["energetic", "پر انرژی و پایه"],
+        ["kind", "مهربون و خوش‌برخورد"],
+        ["confident", "مستقل و بااعتمادبه‌نفس"],
+        ["mysterious", "مرموز و کم‌حرف"]
+      ]
+    },
+    {
+      category: "type",
+      id: "date",
+      title: "اگه بخوای یه قرار باحال بچینی، کجا می‌برین؟",
+      description: "انتخاب کن ببینیم چه پلنی داری!",
+      options: [
+        ["cafe", "کافه دنج ☕"],
+        ["drive", "دور دور 🚗"],
+        ["amusement", "شهربازی 🎡"],
+        ["restaurant", "رستوران 🍽️"],
+        ["walk", "پیاده‌روی و گپ 🌙"],
+        ["travel", "یه سفر هیجان‌انگیز ✈️"]
+      ]
+    },
+    {
+      category: "type",
+      id: "behavior",
+      title: "کدوم حرکتش بیشتر به دلت می‌شینه؟",
+      description: "این سؤال یه کم مهمه‌ها!",
+      options: [
+        ["remembers", "جزئیات رو یادش بمونه"],
+        ["humor", "پایه خنده و شوخی باشه"],
+        ["honest", "صادق و روراست باشه"],
+        ["attentive", "حواسش بهت باشه"],
+        ["supportive", "هواتو داشته باشه"],
+        ["surprise", "اهل سورپرایز باشه"]
+      ]
+    },
+    {
+      category: "type",
+      id: "hobbies",
+      title: "دوست داری بیشتر اهل چه تفریحی باشه؟",
+      description: "ببینیم هم‌فازین یا نه!",
+      options: [
+        ["gaming", "گیم و تکنولوژی 🎮"],
+        ["art", "موسیقی و هنر 🎧"],
+        ["sports", "ورزش و هیجان ⚽"],
+        ["movies", "فیلم و سریال 🎬"],
+        ["nature", "طبیعت‌گردی 🌲"],
+        ["cafe", "کافه و دورهمی ☕"]
+      ]
+    },
+    {
+      category: "type",
+      id: "attention",
+      title: "چه مدل توجهی بیشتر به دلت می‌شینه؟",
+      description: "بالاخره هرکسی یه سلیقه‌ای داره!",
+      options: [
+        ["words", "تعریف و حرفای قشنگ"],
+        ["time", "وقت گذاشتن"],
+        ["gifts", "هدیه‌های کوچولو"],
+        ["help", "کمک و حمایت"],
+        ["messages", "پیام‌های بامزه"],
+        ["details", "یادش موندن جزئیات"]
+      ]
+    },
+    {
+      category: "type",
+      id: "qualities",
+      title: "دختر ایده‌آلت چه ویژگی‌هایی داشته باشه؟",
+      description: "آخرین سؤال تایپ؛ بترکون! 🔥",
+      options: [
+        ["smart", "باهوش و اهل گفتگو"],
+        ["creative", "خلاق و ایده‌پرداز"],
+        ["adventurous", "ماجراجو"],
+        ["trustworthy", "صبور و قابل اعتماد"],
+        ["social", "خوش‌صحبت و اجتماعی"],
+        ["ambitious", "هدفمند و پرتلاش"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag1",
+      title: "کدوم رفتارش سریع می‌فرستتش تو لیست قرمز؟ 🚩",
+      description: "اینجا تعارف نداریم!",
+      options: [
+        ["lying", "دروغ گفتن"],
+        ["controlling", "کنترل‌گری"],
+        ["disrespect", "بی‌احترامی"],
+        ["broken_promises", "بدقولی همیشگی"],
+        ["neglect", "بی‌توجهی عمدی"],
+        ["boundaries", "نادیده گرفتن حد و مرز"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag2",
+      title: "کدوم رفتارش بیشتر رو مخت می‌ره؟",
+      description: "خط قرمزاتو مشخص کن!",
+      options: [
+        ["entitled", "همیشه طلبکاره"],
+        ["irresponsible", "مسئولیت‌پذیر نیست"],
+        ["comparing", "مقایسه کردن"],
+        ["dismissive", "حرف‌هات رو جدی نمی‌گیره"],
+        ["judgmental", "زود قضاوت می‌کنه"],
+        ["no_accountability", "اشتباهش رو قبول نمی‌کنه"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag3",
+      title: "چه چیزی توی رابطه برات غیرقابل قبوله؟",
+      description: "احترام و اعتماد شوخی‌بردار نیست!",
+      options: [
+        ["secrecy", "پنهان‌کاری"],
+        ["mocking", "تمسخر احساسات"],
+        ["pressure", "فشار آوردن برای کاری"],
+        ["promises", "شکستن قول‌ها"],
+        ["manipulation", "بازی دادن دیگران"],
+        ["consent", "نادیده گرفتن رضایتت"]
+      ]
+    },
+    {
+      category: "redFlag",
+      id: "redflag4",
+      title: "آخرین تیر خلاص به لیست قرمزت چیه؟ 🚩",
+      description: "با کدوم رفتار کنار نمیای؟",
+      options: [
+        ["no_apology", "عذرخواهی نمی‌کنه"],
+        ["blaming", "همیشه دیگران رو مقصر می‌دونه"],
+        ["privacy", "حریم خصوصی رو رعایت نمی‌کنه"],
+        ["anger", "با عصبانیت برخورد می‌کنه"],
+        ["words_actions", "حرف و عملش یکی نیست"],
+        ["choices", "برای انتخاب‌هات احترام قائل نیست"]
+      ]
+    }
+  ]
+};
+
+let questions = [];
+let answers = [];
 let currentQuestion = 0;
 let isSaving = false;
-
-const answers = questions.map(() => []);
+let currentGender = null;
 
 const questionNumber = document.getElementById("questionNumber");
 const progressPercent = document.getElementById("progressPercent");
@@ -107,18 +378,17 @@ function renderQuestion() {
 
   optionsContainer.replaceChildren();
 
-  question.options.forEach((option, index) => {
+  question.options.forEach(([id, label]) => {
     const button = document.createElement("button");
-
     button.type = "button";
     button.className = "option-card";
-    button.textContent = option;
+    button.textContent = label;
 
-    if (answers[currentQuestion].includes(index)) {
+    if (answers[currentQuestion].some(item => item.id === id)) {
       button.classList.add("selected");
     }
 
-    button.addEventListener("click", () => toggleOption(index));
+    button.addEventListener("click", () => toggleOption(id, label));
     optionsContainer.appendChild(button);
   });
 
@@ -131,13 +401,14 @@ function renderQuestion() {
       : "بزن بریم بعدی ←";
 }
 
-function toggleOption(index) {
+function toggleOption(id, label) {
   const selected = answers[currentQuestion];
+  const existingIndex = selected.findIndex(item => item.id === id);
 
-  if (selected.includes(index)) {
-    answers[currentQuestion] = selected.filter(item => item !== index);
+  if (existingIndex >= 0) {
+    selected.splice(existingIndex, 1);
   } else {
-    selected.push(index);
+    selected.push({ id, label });
   }
 
   renderQuestion();
@@ -161,26 +432,68 @@ backButton.addEventListener("click", () => {
   }
 });
 
+async function initializeQuiz() {
+  try {
+    const user = auth.currentUser;
+
+    if (!user) {
+      throw new Error("برای شرکت در آزمون ابتدا وارد حساب کاربری شو.");
+    }
+
+    const userSnapshot = await getDoc(doc(db, "users", user.uid));
+
+    if (!userSnapshot.exists()) {
+      throw new Error("اطلاعات حساب کاربری پیدا نشد.");
+    }
+
+    currentGender = userSnapshot.data().gender;
+
+    if (!questionSets[currentGender]) {
+      throw new Error("جنسیت حساب کاربری معتبر نیست.");
+    }
+
+    questions = questionSets[currentGender];
+    answers = questions.map(() => []);
+
+    renderQuestion();
+
+  } catch (error) {
+    questionCategory.textContent = "RED BLACK";
+    questionTitle.textContent = "یه مشکلی پیش اومده!";
+    questionDescription.textContent = error.message;
+    optionsContainer.replaceChildren();
+    backButton.style.display = "none";
+    nextButton.style.display = "none";
+  }
+}
+
 async function savePreferences() {
   const user = auth.currentUser;
 
   if (!user) {
-    questionDescription.textContent =
-      "برای ذخیره سلیقه‌ات اول وارد حساب کاربری شو.";
+    questionDescription.textContent = "ابتدا وارد حساب کاربری شو.";
     return;
   }
 
   const myType = [];
   const myRedFlags = [];
+  const typeDetails = [];
+  const redFlagDetails = [];
 
-  questions.forEach((question, questionIndex) => {
-    answers[questionIndex].forEach(optionIndex => {
-      const selectedOption = question.options[optionIndex];
+  questions.forEach((question, index) => {
+    answers[index].forEach(answer => {
+      const item = {
+        questionId: question.id,
+        optionId: answer.id,
+        label: answer.label
+      };
 
       if (question.category === "type") {
-        myType.push(selectedOption);
+        myType.push(answer.label);
+        typeDetails.push(item);
       } else {
-        myRedFlags.push(selectedOption);
+        myRedFlags.push(answer.label);
+        redFlagDetails.push(item);
       }
     });
   });
@@ -198,7 +511,15 @@ async function savePreferences() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`
       },
-      body: JSON.stringify({ myType, myRedFlags })
+      body: JSON.stringify({
+        myType,
+        myRedFlags,
+        preferenceDetails: {
+          gender: currentGender,
+          type: typeDetails,
+          redFlags: redFlagDetails
+        }
+      })
     });
 
     const result = await response.json();
@@ -211,7 +532,6 @@ async function savePreferences() {
 
   } catch (error) {
     console.error("Save preferences error:", error);
-
     questionDescription.textContent =
       error.message || "ذخیره اطلاعات انجام نشد. دوباره تلاش کن.";
 
@@ -219,6 +539,7 @@ async function savePreferences() {
 
   } finally {
     isSaving = false;
+    nextButton.disabled = false;
   }
 }
 
@@ -273,4 +594,4 @@ function showResult(typeAnswers, redFlagAnswers) {
   nextButton.style.display = "none";
 }
 
-renderQuestion();
+initializeQuiz();
