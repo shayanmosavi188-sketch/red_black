@@ -1,4 +1,6 @@
 
+
+    
 import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
 import bcrypt from "bcryptjs";
 import { FieldValue } from "firebase-admin/firestore";
@@ -35,6 +37,7 @@ export default async function handler(req, res) {
     const {
       firstName,
       lastName,
+      gender,
       age,
       phone,
       password
@@ -44,8 +47,13 @@ export default async function handler(req, res) {
     const parsedAge = Number(age);
 
     if (
-      !firstName?.trim() ||
-      !lastName?.trim() ||
+      typeof firstName !== "string" ||
+      !firstName.trim() ||
+      firstName.trim().length > 60 ||
+      typeof lastName !== "string" ||
+      !lastName.trim() ||
+      lastName.trim().length > 60 ||
+      !["male", "female"].includes(gender) ||
       !normalizedPhone ||
       !Number.isInteger(parsedAge) ||
       parsedAge < 1 ||
@@ -100,6 +108,7 @@ export default async function handler(req, res) {
         {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
+          gender,
           age: parsedAge,
           createdAt: FieldValue.serverTimestamp()
         }
