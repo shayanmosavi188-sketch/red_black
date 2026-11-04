@@ -13,7 +13,8 @@ export default defineConfig({
         login: resolve(rootDir, "login.html"),
         users: resolve(rootDir, "users.html"),
         chat: resolve(rootDir, "chat.html"),
-        preferences: resolve(rootDir, "preferences.html")
+        preferences: resolve(rootDir, "preferences.html"),
+        profile: resolve(rootDir, "profile.html")
       }
     }
   }
