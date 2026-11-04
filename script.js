@@ -20,10 +20,15 @@ form.addEventListener("submit", async (event) => {
     const data = {
       firstName: formData.get("firstName").trim(),
       lastName: formData.get("lastName").trim(),
+      gender: formData.get("gender"),
       age: Number(formData.get("age")),
       phone: formData.get("phone").trim(),
       password: formData.get("password")
     };
+
+    if (!["male", "female"].includes(data.gender)) {
+      throw new Error("لطفاً جنسیت خود را انتخاب کنید.");
+    }
 
     const response = await fetch("/api/register", {
       method: "POST",
