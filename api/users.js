@@ -25,18 +25,52 @@ export default async function handler(req, res) {
     const snapshot = await adminDb.collection("users").get();
 
     const users = snapshot.docs
-      .filter((doc) => doc.id !== decodedToken.uid)
-      .map((doc) => {
+      .filter(doc => doc.id !== decodedToken.uid)
+      .map(doc => {
         const data = doc.data();
+        const profile = data.myProfile || {};
 
         return {
           id: doc.id,
           firstName: data.firstName || "",
           lastName: data.lastName || "",
           age: data.age || null,
-          myType: Array.isArray(data.myType) ? data.myType : [],
+
+          myType: Array.isArray(data.myType)
+            ? data.myType
+            : [],
+
           myRedFlags: Array.isArray(data.myRedFlags)
             ? data.myRedFlags
+            : [],
+
+          myProfile: {
+            personality: Array.isArray(profile.personality)
+              ? profile.personality
+              : [],
+
+            style: Array.isArray(profile.style)
+              ? profile.style
+              : [],
+
+            interests: Array.isArray(profile.interests)
+              ? profile.interests
+              : []
+          },
+
+          profileDetails: Array.isArray(data.profileDetails)
+            ? data.profileDetails
+                .filter(item =>
+                  item &&
+                  typeof item.label === "string" &&
+                  typeof item.category === "string"
+                )
+                .map(item => ({
+                  questionId: item.questionId,
+                  optionId: item.optionId,
+                  category: item.category,
+                  label: item.label
+                }))
             : []
         };
       });
