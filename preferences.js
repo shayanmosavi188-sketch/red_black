@@ -1,6 +1,6 @@
-
 import { auth, db } from "./firebase.js";
 import { doc, getDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 
 const questionSets = {
   female: [
@@ -351,6 +351,7 @@ let answers = [];
 let currentQuestion = 0;
 let isSaving = false;
 let currentGender = null;
+let currentUser = null;
 
 const questionNumber = document.getElementById("questionNumber");
 const progressPercent = document.getElementById("progressPercent");
@@ -362,16 +363,44 @@ const optionsContainer = document.getElementById("optionsContainer");
 const backButton = document.getElementById("backButton");
 const nextButton = document.getElementById("nextButton");
 
+function waitForAuth() {
+  return new Promise((resolve, reject) => {
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      unsubscribe();
+      resolve(user);
+    }, reject);
+  });
+}
+
+function showError(error) {
+  questionCategory.textContent = "RED BLACK";
+  questionTitle.textContent = "یه مشکلی پیش اومده!";
+  questionDescription.textContent =
+    error?.message || "خطای نامشخصی رخ داده است.";
+  optionsContainer.replaceChildren();
+  backButton.style.display = "none";
+  nextButton.style.display = "none";
+}
+
 function renderQuestion() {
   const question = questions[currentQuestion];
-  const progress = Math.round(((currentQuestion + 1) / questions.length) * 100);
 
-  questionNumber.textContent = `سؤال ${currentQuestion + 1} از ${questions.length}`;
+  if (!question) return;
+
+  const progress = Math.round(
+    ((currentQuestion + 1) / questions.length) * 100
+  );
+
+  questionNumber.textContent =
+    `سؤال ${currentQuestion + 1} از ${questions.length}`;
+
   progressPercent.textContent = `${progress}٪`;
   progressFill.style.width = `${progress}%`;
 
   questionCategory.textContent =
-    question.category === "type" ? "❤️ MY TYPE" : "🚩 MY RED FLAGS";
+    question.category === "type"
+      ? "❤️ MY TYPE"
+      : "🚩 MY RED FLAGS";
 
   questionTitle.textContent = question.title;
   questionDescription.textContent = question.description;
@@ -380,6 +409,7 @@ function renderQuestion() {
 
   question.options.forEach(([id, label]) => {
     const button = document.createElement("button");
+
     button.type = "button";
     button.className = "option-card";
     button.textContent = label;
@@ -388,7 +418,10 @@ function renderQuestion() {
       button.classList.add("selected");
     }
 
-    button.addEventListener("click", () => toggleOption(id, label));
+    button.addEventListener("click", () => {
+      toggleOption(id, label);
+    });
+
     optionsContainer.appendChild(button);
   });
 
@@ -415,7 +448,7 @@ function toggleOption(id, label) {
 }
 
 nextButton.addEventListener("click", async () => {
-  if (isSaving) return;
+  if (isSaving || !questions.length) return;
 
   if (currentQuestion < questions.length - 1) {
     currentQuestion++;
@@ -434,13 +467,17 @@ backButton.addEventListener("click", () => {
 
 async function initializeQuiz() {
   try {
-    const user = auth.currentUser;
+    currentUser = await waitForAuth();
 
-    if (!user) {
-      throw new Error("برای شرکت در آزمون ابتدا وارد حساب کاربری شو.");
+    if (!currentUser) {
+      throw new Error(
+        "برای شرکت در آزمون ابتدا وارد حساب کاربری شو."
+      );
     }
 
-    const userSnapshot = await getDoc(doc(db, "users", user.uid));
+    const userSnapshot = await getDoc(
+      doc(db, "users", currentUser.uid)
+    );
 
     if (!userSnapshot.exists()) {
       throw new Error("اطلاعات حساب کاربری پیدا نشد.");
@@ -458,52 +495,50 @@ async function initializeQuiz() {
     renderQuestion();
 
   } catch (error) {
-    questionCategory.textContent = "RED BLACK";
-    questionTitle.textContent = "یه مشکلی پیش اومده!";
-    questionDescription.textContent = error.message;
-    optionsContainer.replaceChildren();
-    backButton.style.display = "none";
-    nextButton.style.display = "none";
+    console.error("Initialize quiz error:", error);
+    showError(error);
   }
 }
 
 async function savePreferences() {
-  const user = auth.currentUser;
-
-  if (!user) {
-    questionDescription.textContent = "ابتدا وارد حساب کاربری شو.";
-    return;
-  }
-
-  const myType = [];
-  const myRedFlags = [];
-  const typeDetails = [];
-  const redFlagDetails = [];
-
-  questions.forEach((question, index) => {
-    answers[index].forEach(answer => {
-      const item = {
-        questionId: question.id,
-        optionId: answer.id,
-        label: answer.label
-      };
-
-      if (question.category === "type") {
-        myType.push(answer.label);
-        typeDetails.push(item);
-      } else {
-        myRedFlags.push(answer.label);
-        redFlagDetails.push(item);
-      }
-    });
-  });
-
-  isSaving = true;
-  nextButton.disabled = true;
-  nextButton.textContent = "در حال ذخیره...";
+  if (isSaving) return;
 
   try {
-    const idToken = await user.getIdToken();
+    currentUser = auth.currentUser || await waitForAuth();
+
+    if (!currentUser) {
+      throw new Error("ابتدا وارد حساب کاربری شو.");
+    }
+
+    isSaving = true;
+    nextButton.disabled = true;
+    backButton.disabled = true;
+    nextButton.textContent = "در حال ذخیره...";
+
+    const myType = [];
+    const myRedFlags = [];
+    const typeDetails = [];
+    const redFlagDetails = [];
+
+    questions.forEach((question, index) => {
+      answers[index].forEach(answer => {
+        const item = {
+          questionId: question.id,
+          optionId: answer.id,
+          label: answer.label
+        };
+
+        if (question.category === "type") {
+          myType.push(answer.label);
+          typeDetails.push(item);
+        } else {
+          myRedFlags.push(answer.label);
+          redFlagDetails.push(item);
+        }
+      });
+    });
+
+    const idToken = await currentUser.getIdToken();
 
     const response = await fetch("/api/preferences", {
       method: "POST",
@@ -525,13 +560,16 @@ async function savePreferences() {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      throw new Error(result.message || "ذخیره اطلاعات ناموفق بود.");
+      throw new Error(
+        result.message || "ذخیره اطلاعات ناموفق بود."
+      );
     }
 
     showResult(myType, myRedFlags);
 
   } catch (error) {
     console.error("Save preferences error:", error);
+
     questionDescription.textContent =
       error.message || "ذخیره اطلاعات انجام نشد. دوباره تلاش کن.";
 
@@ -539,7 +577,14 @@ async function savePreferences() {
 
   } finally {
     isSaving = false;
-    nextButton.disabled = false;
+
+    if (nextButton.style.display !== "none") {
+      nextButton.disabled = false;
+    }
+
+    if (backButton.style.display !== "none") {
+      backButton.disabled = currentQuestion === 0;
+    }
   }
 }
 
@@ -577,14 +622,20 @@ function showResult(typeAnswers, redFlagAnswers) {
   redSection.append(redTitle, redText);
 
   const profileButton = document.createElement("button");
-profileButton.type = "button";
-profileButton.textContent = "ساخت پروفایل شخصی من ←";
 
-profileButton.addEventListener("click", () => {
-  window.location.href = "profile.html";
-});
+  profileButton.type = "button";
+  profileButton.className = "option-card";
+  profileButton.textContent = "ساخت پروفایل شخصی من ←";
 
-  optionsContainer.append(typeSection, redSection, profileButton);
+  profileButton.addEventListener("click", () => {
+    window.location.href = "profile.html";
+  });
+
+  optionsContainer.append(
+    typeSection,
+    redSection,
+    profileButton
+  );
 
   questionNumber.textContent = "کوییز تموم شد!";
   progressPercent.textContent = "۱۰۰٪";
