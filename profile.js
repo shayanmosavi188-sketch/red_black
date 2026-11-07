@@ -1,6 +1,7 @@
 
 import { auth, db } from "./firebase.js";
 import { doc, getDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 
 const questionSets = {
   female: [
@@ -350,6 +351,7 @@ let questions = [];
 let answers = [];
 let currentQuestion = 0;
 let currentGender = null;
+let currentUser = null;
 let isSaving = false;
 
 const questionCategory = document.getElementById("questionCategory");
@@ -363,6 +365,25 @@ const backBtn = document.getElementById("backBtn");
 const nextBtn = document.getElementById("nextBtn");
 const message = document.getElementById("message");
 
+// منتظر آماده‌شدن وضعیت ورود Firebase می‌مانیم.
+function waitForAuth() {
+  return new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+
+    unsubscribe = onAuthStateChanged(
+      auth,
+      user => {
+        unsubscribe();
+        resolve(user);
+      },
+      error => {
+        unsubscribe();
+        reject(error);
+      }
+    );
+  });
+}
+
 function getSectionName(category) {
   const names = {
     personality: "شخصیت من",
@@ -375,11 +396,15 @@ function getSectionName(category) {
 
 function renderQuestion() {
   const question = questions[currentQuestion];
+
+  if (!question) return;
+
   const progress = Math.round(
     ((currentQuestion + 1) / questions.length) * 100
   );
 
   sectionName.textContent = getSectionName(question.category);
+
   progressText.textContent =
     `سؤال ${currentQuestion + 1} از ${questions.length}`;
 
@@ -425,6 +450,7 @@ function renderQuestion() {
 
 function toggleOption(id, label) {
   const selected = answers[currentQuestion];
+
   const index = selected.findIndex(item => item.id === id);
 
   if (index >= 0) {
@@ -437,7 +463,7 @@ function toggleOption(id, label) {
 }
 
 nextBtn.addEventListener("click", async () => {
-  if (isSaving) return;
+  if (isSaving || !questions.length) return;
 
   message.textContent = "";
 
@@ -458,13 +484,18 @@ backBtn.addEventListener("click", () => {
 
 async function initializeQuiz() {
   try {
-    const user = auth.currentUser;
+    // مهم: ابتدا منتظر آماده‌شدن وضعیت ورود می‌مانیم.
+    currentUser = await waitForAuth();
 
-    if (!user) {
-      throw new Error("برای تکمیل پروفایل ابتدا وارد حساب کاربری شو.");
+    if (!currentUser) {
+      throw new Error(
+        "برای تکمیل پروفایل ابتدا وارد حساب کاربری شو."
+      );
     }
 
-    const userSnapshot = await getDoc(doc(db, "users", user.uid));
+    const userSnapshot = await getDoc(
+      doc(db, "users", currentUser.uid)
+    );
 
     if (!userSnapshot.exists()) {
       throw new Error("اطلاعات حساب کاربری پیدا نشد.");
@@ -482,9 +513,13 @@ async function initializeQuiz() {
     renderQuestion();
 
   } catch (error) {
+    console.error("Initialize profile error:", error);
+
     questionCategory.textContent = "RED BLACK";
     questionTitle.textContent = "یه مشکلی پیش اومده!";
-    questionDescription.textContent = error.message;
+    questionDescription.textContent =
+      error.message || "خطای نامشخصی رخ داده است.";
+
     optionsContainer.replaceChildren();
     backBtn.style.display = "none";
     nextBtn.style.display = "none";
@@ -492,40 +527,45 @@ async function initializeQuiz() {
 }
 
 async function saveProfile() {
-  const user = auth.currentUser;
-
-  if (!user) {
-    message.textContent = "ابتدا وارد حساب کاربری شو.";
-    return;
-  }
-
-  const profile = {
-    gender: currentGender,
-    personality: [],
-    style: [],
-    interests: []
-  };
-
-  const details = [];
-
-  questions.forEach((question, index) => {
-    answers[index].forEach(answer => {
-      profile[question.category].push(answer.label);
-
-      details.push({
-        questionId: question.id,
-        category: question.category,
-        optionId: answer.id,
-        label: answer.label
-      });
-    });
-  });
-
-  isSaving = true;
-  nextBtn.disabled = true;
-  nextBtn.textContent = "در حال ذخیره...";
+  if (isSaving) return;
 
   try {
+    // از کاربر تأییدشده‌ای که در مرحله ورود دریافت کردیم استفاده می‌کنیم.
+    const user = currentUser || await waitForAuth();
+
+    if (!user) {
+      throw new Error("ابتدا وارد حساب کاربری شو.");
+    }
+
+    currentUser = user;
+
+    const profile = {
+      gender: currentGender,
+      personality: [],
+      style: [],
+      interests: []
+    };
+
+    const details = [];
+
+    questions.forEach((question, index) => {
+      answers[index].forEach(answer => {
+        profile[question.category].push(answer.label);
+
+        details.push({
+          questionId: question.id,
+          category: question.category,
+          optionId: answer.id,
+          label: answer.label
+        });
+      });
+    });
+
+    isSaving = true;
+    nextBtn.disabled = true;
+    backBtn.disabled = true;
+    nextBtn.textContent = "در حال ذخیره...";
+
     const idToken = await user.getIdToken();
 
     const response = await fetch("/api/profile", {
@@ -543,13 +583,16 @@ async function saveProfile() {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-      throw new Error(result.message || "ذخیره پروفایل ناموفق بود.");
+      throw new Error(
+        result.message || "ذخیره پروفایل ناموفق بود."
+      );
     }
 
     showResult(profile);
 
   } catch (error) {
     console.error("Save profile error:", error);
+
     message.textContent =
       error.message || "ذخیره اطلاعات انجام نشد. دوباره تلاش کن.";
 
@@ -557,13 +600,22 @@ async function saveProfile() {
 
   } finally {
     isSaving = false;
-    nextBtn.disabled = false;
+
+    if (nextBtn.style.display !== "none") {
+      nextBtn.disabled = false;
+    }
+
+    if (backBtn.style.display !== "none") {
+      backBtn.disabled = currentQuestion === 0;
+    }
   }
 }
 
 function showResult(profile) {
   questionCategory.textContent = "🔥 MY RED BLACK PROFILE";
+
   questionTitle.textContent = "پروفایلت تکمیل شد!";
+
   questionDescription.textContent =
     "حالا بقیه می‌تونن با شخصیت و علایقت آشنا بشن.";
 
@@ -577,21 +629,25 @@ function showResult(profile) {
 
   sections.forEach(([title, items]) => {
     const section = document.createElement("div");
+
     section.className = "result-section";
 
     const heading = document.createElement("h3");
     heading.textContent = title;
 
     const paragraph = document.createElement("p");
+
     paragraph.textContent = items.length
       ? items.join("، ")
       : "هنوز گزینه‌ای انتخاب نشده.";
 
     section.append(heading, paragraph);
+
     optionsContainer.appendChild(section);
   });
 
   const usersButton = document.createElement("button");
+
   usersButton.type = "button";
   usersButton.className = "option-card";
   usersButton.textContent = "ورود به صفحه کاربران ←";
@@ -608,6 +664,7 @@ function showResult(profile) {
 
   backBtn.style.display = "none";
   nextBtn.style.display = "none";
+
   message.textContent = "";
 }
 
