@@ -14,7 +14,8 @@ export default defineConfig({
         users: resolve(rootDir, "users.html"),
         chat: resolve(rootDir, "chat.html"),
         preferences: resolve(rootDir, "preferences.html"),
-        profile: resolve(rootDir, "profile.html")
+        profile: resolve(rootDir, "profile.html"),
+        typeUsers: resolve(rootDir, "type-users.html")
       }
     }
   }
