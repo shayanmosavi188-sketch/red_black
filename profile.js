@@ -2,6 +2,7 @@
 import { auth, db } from "./firebase.js";
 import { doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
+import { getFeatureCode } from "./feature-codes.js";
 
 const questionSets = {
   female: [
@@ -365,7 +366,6 @@ const backBtn = document.getElementById("backBtn");
 const nextBtn = document.getElementById("nextBtn");
 const message = document.getElementById("message");
 
-// منتظر آماده‌شدن وضعیت ورود Firebase می‌مانیم.
 function waitForAuth() {
   return new Promise((resolve, reject) => {
     let unsubscribe = () => {};
@@ -404,7 +404,6 @@ function renderQuestion() {
   );
 
   sectionName.textContent = getSectionName(question.category);
-
   progressText.textContent =
     `سؤال ${currentQuestion + 1} از ${questions.length}`;
 
@@ -450,7 +449,6 @@ function renderQuestion() {
 
 function toggleOption(id, label) {
   const selected = answers[currentQuestion];
-
   const index = selected.findIndex(item => item.id === id);
 
   if (index >= 0) {
@@ -484,7 +482,6 @@ backBtn.addEventListener("click", () => {
 
 async function initializeQuiz() {
   try {
-    // مهم: ابتدا منتظر آماده‌شدن وضعیت ورود می‌مانیم.
     currentUser = await waitForAuth();
 
     if (!currentUser) {
@@ -530,7 +527,6 @@ async function saveProfile() {
   if (isSaving) return;
 
   try {
-    // از کاربر تأییدشده‌ای که در مرحله ورود دریافت کردیم استفاده می‌کنیم.
     const user = currentUser || await waitForAuth();
 
     if (!user) {
@@ -550,12 +546,18 @@ async function saveProfile() {
 
     questions.forEach((question, index) => {
       answers[index].forEach(answer => {
+        const featureId = getFeatureCode(
+          question.category,
+          answer.id
+        );
+
         profile[question.category].push(answer.label);
 
         details.push({
           questionId: question.id,
           category: question.category,
           optionId: answer.id,
+          featureId,
           label: answer.label
         });
       });
@@ -613,7 +615,6 @@ async function saveProfile() {
 
 function showResult(profile) {
   questionCategory.textContent = "🔥 MY RED BLACK PROFILE";
-
   questionTitle.textContent = "پروفایلت تکمیل شد!";
 
   questionDescription.textContent =
@@ -629,7 +630,6 @@ function showResult(profile) {
 
   sections.forEach(([title, items]) => {
     const section = document.createElement("div");
-
     section.className = "result-section";
 
     const heading = document.createElement("h3");
@@ -642,7 +642,6 @@ function showResult(profile) {
       : "هنوز گزینه‌ای انتخاب نشده.";
 
     section.append(heading, paragraph);
-
     optionsContainer.appendChild(section);
   });
 
@@ -669,3 +668,4 @@ function showResult(profile) {
 }
 
 initializeQuiz();
+
