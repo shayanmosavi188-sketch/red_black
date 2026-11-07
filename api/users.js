@@ -1,6 +1,53 @@
 
-                  
 import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+
+function getProfileDetails(data) {
+  return Array.isArray(data.profileDetails)
+    ? data.profileDetails
+        .filter(item =>
+          item &&
+          typeof item.category === "string" &&
+          Number.isInteger(item.featureId) &&
+          typeof item.label === "string"
+        )
+        .map(item => ({
+          questionId: item.questionId,
+          optionId: item.optionId,
+          category: item.category,
+          featureId: item.featureId,
+          label: item.label
+        }))
+    : [];
+}
+
+function getProfile(data) {
+  const profile = data.myProfile || {};
+
+  return {
+    personality: Array.isArray(profile.personality)
+      ? profile.personality
+      : [],
+    style: Array.isArray(profile.style)
+      ? profile.style
+      : [],
+    interests: Array.isArray(profile.interests)
+      ? profile.interests
+      : []
+  };
+}
+
+function formatUser(doc) {
+  const data = doc.data();
+
+  return {
+    id: doc.id,
+    firstName: data.firstName || "",
+    lastName: data.lastName || "",
+    age: data.age || null,
+    myProfile: getProfile(data),
+    profileDetails: getProfileDetails(data)
+  };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -25,62 +72,28 @@ export default async function handler(req, res) {
 
     const snapshot = await adminDb.collection("users").get();
 
+    const currentDoc = snapshot.docs.find(
+      doc => doc.id === decodedToken.uid
+    );
+
+    if (!currentDoc) {
+      return res.status(404).json({
+        success: false,
+        message: "پروفایل شما پیدا نشد."
+      });
+    }
+
+    const currentUser = formatUser(currentDoc);
+
     const users = snapshot.docs
       .filter(doc => doc.id !== decodedToken.uid)
-      .map(doc => {
-        const data = doc.data();
-        const profile = data.myProfile || {};
-
-        return {
-          id: doc.id,
-
-          firstName: data.firstName || "",
-          lastName: data.lastName || "",
-          age: data.age || null,
-
-          myType: Array.isArray(data.myType)
-            ? data.myType
-            : [],
-
-          myRedFlags: Array.isArray(data.myRedFlags)
-            ? data.myRedFlags
-            : [],
-
-          myProfile: {
-            personality: Array.isArray(profile.personality)
-              ? profile.personality
-              : [],
-
-            style: Array.isArray(profile.style)
-              ? profile.style
-              : [],
-
-            interests: Array.isArray(profile.interests)
-              ? profile.interests
-              : []
-          },
-
-          profileDetails: Array.isArray(data.profileDetails)
-            ? data.profileDetails
-                .filter(item =>
-                  item &&
-                  typeof item.label === "string" &&
-                  typeof item.category === "string" &&
-                  Number.isInteger(item.featureId)
-                )
-                .map(item => ({
-                  questionId: item.questionId,
-                  optionId: item.optionId,
-                  category: item.category,
-                  featureId: item.featureId,
-                  label: item.label
-                }))
-            : []
-        };
-      });
+      .map(formatUser)
+      .filter(user => user.profileDetails.length > 0);
 
     return res.status(200).json({
       success: true,
+      myProfile: currentUser.myProfile,
+      myProfileDetails: currentUser.profileDetails,
       users
     });
 
@@ -93,3 +106,4 @@ export default async function handler(req, res) {
     });
   }
 }
+
