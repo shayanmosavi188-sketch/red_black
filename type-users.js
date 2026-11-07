@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -24,76 +25,118 @@ const nextButton = document.getElementById("nextButton");
 const chatButton = document.getElementById("chatButton");
 const backButton = document.getElementById("backButton");
 
-// وضعیت برنامه
 let profiles = [];
 let currentIndex = 0;
-let currentUser = null;
-
 
 // دسته‌بندی ویژگی‌ها
 const categories = [
-  {
-    key: "personality",
-    title: "شخصیت"
-  },
-  {
-    key: "style",
-    title: "استایل"
-  },
-  {
-    key: "interests",
-    title: "علایق"
-  }
+  { key: "personality", title: "شخصیت" },
+  { key: "style", title: "استایل" },
+  { key: "interests", title: "علایق" }
 ];
 
+// تبدیل جزئیات به نقشه کدها
+function createFeatureMap(details) {
+  const map = new Map();
 
-// مقایسه دو آرایه
-function compareArrays(myItems, otherItems) {
-  const mine = new Set(myItems || []);
-  const theirs = new Set(otherItems || []);
+  if (!Array.isArray(details)) return map;
 
-  const common = [...mine].filter(item => theirs.has(item));
+  details.forEach(item => {
+    if (
+      !item ||
+      !Number.isInteger(item.featureId) ||
+      !categories.some(category => category.key === item.category)
+    ) {
+      return;
+    }
 
-  const different = [
-    ...[...mine].filter(item => !theirs.has(item)),
-    ...[...theirs].filter(item => !mine.has(item))
-  ];
+    const key = `${item.category}:${item.featureId}`;
 
-  return { common, different };
+    if (!map.has(key)) {
+      map.set(key, {
+        category: item.category,
+        featureId: item.featureId,
+        label: item.label || "ویژگی ثبت‌شده"
+      });
+    }
+  });
+
+  return map;
 }
 
-
-// محاسبه شباهت کلی
-function calculateSimilarity(myProfile, otherProfile) {
-  let total = 0;
-  let matched = 0;
+// مقایسه ویژگی‌ها با کدهای مشترک
+function calculateSimilarity(myDetails, otherDetails) {
+  const mine = createFeatureMap(myDetails);
+  const theirs = createFeatureMap(otherDetails);
 
   const common = [];
   const different = [];
 
+  let total = 0;
+  let matched = 0;
+
   categories.forEach(category => {
-    const mine = myProfile?.[category.key] || [];
-    const theirs = otherProfile?.[category.key] || [];
+    const myCategory = [...mine.values()].filter(
+      item => item.category === category.key
+    );
 
-    const result = compareArrays(mine, theirs);
+    const otherCategory = [...theirs.values()].filter(
+      item => item.category === category.key
+    );
 
-    const categoryTotal = new Set([...mine, ...theirs]).size;
+    const myCodes = new Set(
+      myCategory.map(item => item.featureId)
+    );
 
-    total += categoryTotal;
-    matched += result.common.length;
+    const otherCodes = new Set(
+      otherCategory.map(item => item.featureId)
+    );
 
-    result.common.forEach(item => {
-      common.push(`${item}`);
+    const allCodes = new Set([
+      ...myCodes,
+      ...otherCodes
+    ]);
+
+    const sharedCodes = [...myCodes].filter(
+      code => otherCodes.has(code)
+    );
+
+    total += allCodes.size;
+    matched += sharedCodes.length;
+
+    sharedCodes.forEach(code => {
+      const feature = myCategory.find(
+        item => item.featureId === code
+      );
+
+      common.push({
+        category: category.title,
+        label: feature?.label || "ویژگی مشترک"
+      });
     });
 
-    result.different.forEach(item => {
-      different.push(`${item}`);
-    });
+    myCategory
+      .filter(item => !otherCodes.has(item.featureId))
+      .forEach(item => {
+        different.push({
+          category: category.title,
+          label: item.label
+        });
+      });
+
+    otherCategory
+      .filter(item => !myCodes.has(item.featureId))
+      .forEach(item => {
+        different.push({
+          category: category.title,
+          label: item.label
+        });
+      });
   });
 
-  const percentage = total === 0
-    ? 0
-    : Math.round((matched / total) * 100);
+  const percentage = total
+    ? Math.round((matched / total) * 100)
+    : 0;
 
   return {
     percentage,
@@ -101,7 +144,6 @@ function calculateSimilarity(myProfile, otherProfile) {
     different
   };
 }
-
 
 // نمایش ویژگی‌ها
 function renderFeatures(container, items, emptyText) {
@@ -115,34 +157,40 @@ function renderFeatures(container, items, emptyText) {
     return;
   }
 
-  items.slice(0, 10).forEach(item => {
+  items.slice(0, 12).forEach(item => {
     const element = document.createElement("span");
 
     element.className = "feature-item";
-    element.textContent = item;
+
+    element.textContent = item.category
+      ? `${item.category}: ${item.label}`
+      : item;
 
     container.appendChild(element);
   });
 }
 
-
-// ساخت معرفی اختصاصی
+// توضیح اختصاصی
 function createDescription(user, result) {
   const name = user.firstName || "این کاربر";
+  const count = result.common.length;
 
-  if (result.common.length >= 5) {
-    return `خب خب! 😈 ${name} و تو کلی نقطه مشترک دارید! از شخصیت گرفته تا علایق. ظاهراً کلی موضوع برای گپ زدن پیدا می‌شه! 😂`;
+  if (count >= 8) {
+    return `خب! 😎 تو و ${name} کلی ویژگی مشترک دارید. از شخصیت گرفته تا علایق؛ کلی موضوع مشترک برای گفتگو پیدا می‌شه!`;
   }
 
-  if (result.common.length >= 2) {
-    return `${name} و تو چندتا ویژگی جالب مشترک دارید! شاید سلیقه‌هاتون بیشتر از چیزی که فکر می‌کنی به هم نزدیک باشه. 👀`;
+  if (count >= 4) {
+    return `${name} چند ویژگی جالب مشترک با تو داره! 👀 شاید سلیقه‌هاتون در بعضی زمینه‌ها خیلی به هم نزدیک باشه.`;
   }
 
-  return `${name} با تو تفاوت‌هایی داره؛ ولی همین تفاوت‌ها می‌تونن فرصت آشنایی با سلیقه‌ها و علایق تازه باشن! ✨`;
+  if (count > 0) {
+    return `تو و ${name} چند نقطه مشترک دارید. تفاوت‌ها هم می‌تونن فرصت آشنایی با علایق جدید باشن! ✨`;
+  }
+
+  return `فعلاً ویژگی مشترک ثبت‌شده‌ای پیدا نکردیم؛ اما همیشه می‌شه از سلیقه‌های متفاوت چیزهای تازه یاد گرفت!`;
 }
 
-
-// نمایش کارت
+// نمایش کارت کاربر
 function showProfile(index) {
   if (!profiles.length) return;
 
@@ -154,7 +202,7 @@ function showProfile(index) {
   profileContainer.hidden = false;
 
   userName.textContent =
-    `${user.firstName} ${user.lastName}`.trim();
+    `${user.firstName} ${user.lastName}`.trim() || "کاربر";
 
   userAge.textContent =
     user.age ? `${user.age} ساله` : "";
@@ -177,13 +225,13 @@ function showProfile(index) {
   renderFeatures(
     commonFeatures,
     result.common,
-    "فعلاً ویژگی مشترک ثبت‌شده‌ای ندارید!"
+    "فعلاً ویژگی مشترکی ثبت نشده!"
   );
 
   renderFeatures(
     differentFeatures,
     result.different,
-    "همه پاسخ‌های ثبت‌شده‌تون مشترکه! 😎"
+    "ویژگی متفاوتی ثبت نشده!"
   );
 
   aiDescription.textContent =
@@ -194,7 +242,6 @@ function showProfile(index) {
       ? "از اول ببینیم؟ 🔄"
       : "نفر بعدی رو ببینم 😎";
 }
-
 
 // دریافت کاربران
 async function loadProfiles(user) {
@@ -218,20 +265,32 @@ async function loadProfiles(user) {
       );
     }
 
-    const myProfile = result.myProfile;
+    const myDetails = Array.isArray(result.myProfileDetails)
+      ? result.myProfileDetails
+      : [];
 
-    profiles = result.users
+    if (!myDetails.some(item => Number.isInteger(item.featureId))) {
+      loadingMessage.textContent = "";
+
+      message.textContent =
+        "اول پروفایل شخصی خودت رو کامل کن تا بتونیم افراد هم‌سلیقه رو پیدا کنیم! 👀";
+
+      profileContainer.hidden = true;
+      return;
+    }
+
+    profiles = (result.users || [])
       .filter(person =>
-        person.myProfile &&
-        Object.values(person.myProfile).some(
-          items => Array.isArray(items) && items.length
+        Array.isArray(person.profileDetails) &&
+        person.profileDetails.some(
+          item => Number.isInteger(item.featureId)
         )
       )
       .map(person => ({
         ...person,
         similarity: calculateSimilarity(
-          myProfile,
-          person.myProfile
+          myDetails,
+          person.profileDetails
         )
       }))
       .sort((a, b) =>
@@ -241,13 +300,19 @@ async function loadProfiles(user) {
     loadingMessage.textContent = "";
 
     if (!profiles.length) {
+      profileContainer.hidden = true;
+
       message.textContent =
-        "هنوز کسی پروفایل کامل ثبت نکرده! یکم بعد دوباره سر بزن. 👀";
+        "هنوز کسی پروفایل شخصی کامل نکرده! بعداً دوباره سر بزن. 👀";
 
       nextButton.disabled = true;
       chatButton.disabled = true;
+
       return;
     }
+
+    nextButton.disabled = false;
+    chatButton.disabled = false;
 
     message.textContent = "";
 
@@ -263,7 +328,6 @@ async function loadProfiles(user) {
   }
 }
 
-
 // نفر بعدی
 nextButton.addEventListener("click", () => {
   if (!profiles.length) return;
@@ -275,7 +339,6 @@ nextButton.addEventListener("click", () => {
 
   showProfile(nextIndex);
 });
-
 
 // شروع گفتگو
 chatButton.addEventListener("click", () => {
@@ -291,20 +354,17 @@ chatButton.addEventListener("click", () => {
   window.location.href = "chat.html";
 });
 
-
 // بازگشت
 backButton.addEventListener("click", () => {
   window.location.href = "users.html";
 });
 
-
-// بررسی ورود کاربر
+// بررسی ورود
 onAuthStateChanged(auth, user => {
   if (!user) {
     window.location.href = "login.html";
     return;
   }
 
-  currentUser = user;
-  loadProfiles(currentUser);
+  loadProfiles(user);
 });
