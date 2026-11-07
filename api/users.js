@@ -1,4 +1,5 @@
 
+                  
 import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
 
 export default async function handler(req, res) {
@@ -32,6 +33,7 @@ export default async function handler(req, res) {
 
         return {
           id: doc.id,
+
           firstName: data.firstName || "",
           lastName: data.lastName || "",
           age: data.age || null,
@@ -63,12 +65,14 @@ export default async function handler(req, res) {
                 .filter(item =>
                   item &&
                   typeof item.label === "string" &&
-                  typeof item.category === "string"
+                  typeof item.category === "string" &&
+                  Number.isInteger(item.featureId)
                 )
                 .map(item => ({
                   questionId: item.questionId,
                   optionId: item.optionId,
                   category: item.category,
+                  featureId: item.featureId,
                   label: item.label
                 }))
             : []
@@ -81,7 +85,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("Users API error:", error.message);
+    console.error("Users API error:", error);
 
     return res.status(401).json({
       success: false,
