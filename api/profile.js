@@ -1,4 +1,6 @@
+
 import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+import { getFeatureCode } from "../feature-codes.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -75,26 +77,40 @@ export default async function handler(req, res) {
       }
     }
 
-    const validDetails = profileDetails.every(item =>
-      item &&
-      typeof item === "object" &&
-      typeof item.questionId === "string" &&
-      item.questionId.length <= 50 &&
-      categories.includes(item.category) &&
-      typeof item.optionId === "string" &&
-      item.optionId.length <= 50 &&
-      typeof item.label === "string" &&
-      item.label.trim().length > 0 &&
-      item.label.length <= 100
-    );
+    const validDetails = profileDetails.every(item => {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        typeof item.questionId !== "string" ||
+        item.questionId.length > 50 ||
+        !categories.includes(item.category) ||
+        typeof item.optionId !== "string" ||
+        item.optionId.length > 50 ||
+        typeof item.label !== "string" ||
+        item.label.trim().length === 0 ||
+        item.label.length > 100 ||
+        !Number.isInteger(item.featureId)
+      ) {
+        return false;
+      }
+
+      const expectedCode = getFeatureCode(
+        item.category,
+        item.optionId
+      );
+
+      return expectedCode !== null &&
+        expectedCode === item.featureId;
+    });
 
     if (!validDetails) {
       return res.status(400).json({
         success: false,
-        message: "جزئیات پروفایل معتبر نیست."
+        message: "جزئیات یا کدهای ویژگی پروفایل معتبر نیستند."
       });
     }
 
+    // فقط اطلاعات معتبر و موردنیاز ذخیره می‌شوند
     const savedProfile = {
       gender,
       personality: myProfile.personality,
@@ -102,10 +118,18 @@ export default async function handler(req, res) {
       interests: myProfile.interests
     };
 
+    const savedDetails = profileDetails.map(item => ({
+      questionId: item.questionId,
+      category: item.category,
+      optionId: item.optionId,
+      featureId: item.featureId,
+      label: item.label
+    }));
+
     await userRef.set(
       {
         myProfile: savedProfile,
-        profileDetails,
+        profileDetails: savedDetails,
         profileCompleted: true,
         profileUpdatedAt: new Date()
       },
@@ -126,3 +150,5 @@ export default async function handler(req, res) {
     });
   }
 }
+
+       
