@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+
+  <title>اتاق چالش | Red Black</title>
+
+  <link rel="stylesheet" href="./challenge-room.css">
+</head>
+
+<body>
+
+  <main class="room-container">
+
+    <header class="room-header">
+      <div class="room-brand">RED <span>BLACK</span></div>
+      <h1>تا کجا با هم میایم؟ 😈</h1>
+      <p>اینجا قراره بیشتر همدیگه رو بشناسید!</p>
+    </header>
+
+    <section id="loadingMessage" class="message">
+      داریم اتاق رو آماده می‌کنیم...
+    </section>
+
+    <section id="roomContent" hidden>
+
+      <div class="players-card">
+        <div class="player">
+          <div id="myAvatar" class="avatar">؟</div>
+          <span id="myName">تو</span>
+        </div>
+
+        <div class="versus">VS</div>
+
+        <div class="player">
+          <div id="opponentAvatar" class="avatar">؟</div>
+          <span id="opponentName">بازیکن دوم</span>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <span id="stageNumber">مرحله ۱ از ۴</span>
+        <h2 id="stageTitle">شروع آشنایی</h2>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <p id="questionCounter">سؤال ۱ از ۴</p>
+      </div>
+
+      <section class="question-card">
+        <span class="question-label">سؤال چالش</span>
+        <h2 id="questionText">در حال آماده‌سازی سؤال...</h2>
+
+        <div id="answerOptions" class="answer-options"></div>
+
+        <div id="customAnswerContainer" hidden>
+          <textarea
+            id="customAnswer"
+            placeholder="جوابت رو اینجا بنویس..."
+            rows="3"
+          ></textarea>
+        </div>
+
+        <button id="submitAnswerButton" disabled>
+          ثبت جواب
+        </button>
+
+        <p id="answerMessage" class="answer-message"></p>
+      </section>
+
+      <section id="waitingSection" class="waiting-card" hidden>
+        <h3>جوابت ثبت شد! 🔒</h3>
+        <p>منتظریم بازیکن دوم هم جواب بده...</p>
+      </section>
+
+    </section>
+
+    <p id="roomMessage" class="room-message"></p>
+
+  </main>
+
+  <script type="module" src="./challenge-room.js"></script>
+
+</body>
+</html>
