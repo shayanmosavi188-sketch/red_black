@@ -396,6 +396,3 @@ onAuthStateChanged(auth, user => {
 
   loadProfiles(user);
 });
-
-
-
