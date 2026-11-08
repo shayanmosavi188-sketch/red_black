@@ -16,7 +16,8 @@ export default defineConfig({
         preferences: resolve(rootDir, "preferences.html"),
         profile: resolve(rootDir, "profile.html"),
         typeUsers: resolve(rootDir, "type-users.html"),
-        challenge: resolve(rootDir, "challenge.html")
+        challenge: resolve(rootDir, "challenge.html"),
+        challengeRoom: resolve(rootDir, "challenge-room.html")
       }
     }
   }
