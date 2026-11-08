@@ -1,0 +1,273 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Vazirmatn', sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(150, 0, 20, 0.16), transparent 35%),
+    #080808;
+  color: #fff;
+  min-height: 100vh;
+  padding: 25px 16px 60px;
+}
+
+button,
+a {
+  font-family: inherit;
+}
+
+.result-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.result-header {
+  text-align: center;
+  margin-bottom: 35px;
+  position: relative;
+}
+
+.back-button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: #aaa;
+  text-decoration: none;
+  font-size: 13px;
+  border: 1px solid #292929;
+  padding: 8px 14px;
+  border-radius: 10px;
+}
+
+.back-button:hover {
+  color: #fff;
+  border-color: #e50925;
+}
+
+.brand {
+  color: #fff;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 28px;
+}
+
+.brand span {
+  color: #ed1733;
+}
+
+.result-header h1 {
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.result-header p {
+  color: #999;
+  font-size: 14px;
+}
+
+.message-box {
+  background: #111;
+  border: 1px solid #292929;
+  border-radius: 15px;
+  padding: 22px;
+  text-align: center;
+  color: #ccc;
+  margin-bottom: 20px;
+}
+
+.error {
+  border-color: #7e1827;
+  color: #ff697d;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.players-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  background: linear-gradient(135deg, #151515, #0e0e0e);
+  border: 1px solid #292929;
+  border-radius: 20px;
+  padding: 28px 15px;
+  margin-bottom: 35px;
+}
+
+.player-card {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.player-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e50925, #65000e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.player-card h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.player-status {
+  display: inline-block;
+  color: #aaa;
+  background: #202020;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.versus {
+  color: #ed1733;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.result-intro {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.result-intro h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+
+.result-intro p {
+  font-size: 13px;
+  color: #888;
+}
+
+.stage-card {
+  background: #101010;
+  border: 1px solid #292929;
+  border-radius: 17px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.stage-header {
+  background: linear-gradient(90deg, #26050b, #16080a);
+  border-bottom: 1px solid #392027;
+  padding: 17px 20px;
+}
+
+.stage-header h3 {
+  font-size: 17px;
+  color: #ff5268;
+  margin-bottom: 5px;
+}
+
+.stage-header p {
+  color: #999;
+  font-size: 12px;
+}
+
+.question-item {
+  padding: 20px;
+  border-bottom: 1px solid #242424;
+}
+
+.question-item:last-child {
+  border-bottom: none;
+}
+
+.question-number {
+  color: #ed1733;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.question-title {
+  font-size: 14px;
+  line-height: 2;
+  margin-bottom: 15px;
+}
+
+.answers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.answer-card {
+  background: #181818;
+  border: 1px solid #303030;
+  border-radius: 12px;
+  padding: 13px;
+  min-width: 0;
+}
+
+.answer-label {
+  color: #ed5268;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.answer-text {
+  color: #eee;
+  font-size: 13px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+
+.decision-item {
+  background: rgba(229, 9, 37, 0.055);
+}
+
+@media (max-width: 550px) {
+  body {
+    padding: 20px 12px 40px;
+  }
+
+  .result-header h1 {
+    font-size: 25px;
+  }
+
+  .players-container {
+    gap: 12px;
+    padding: 22px 10px;
+  }
+
+  .player-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 23px;
+  }
+
+  .player-card h2 {
+    font-size: 14px;
+  }
+
+  .answers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .question-item {
+    padding: 16px;
+  }
+}
