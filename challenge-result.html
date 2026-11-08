@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+
+  <title>نتیجه چالش | Red Black</title>
+
+  <link rel="stylesheet" href="./challenge-result.css">
+</head>
+
+<body>
+
+  <main class="result-container">
+
+    <header class="result-header">
+      <a href="./users.html" class="back-button">بازگشت</a>
+
+      <div class="brand">RED <span>BLACK</span></div>
+
+      <h1>نتیجه چالش</h1>
+
+      <p>
+        ببینید در طول این چالش چه جواب‌هایی به هم دادید.
+      </p>
+    </header>
+
+    <section id="loadingMessage" class="message-box">
+      در حال دریافت نتیجه چالش...
+    </section>
+
+    <section id="errorMessage" class="message-box error hidden">
+      <p id="errorText"></p>
+    </section>
+
+    <section id="resultContent" class="hidden">
+
+      <div class="players-container">
+
+        <article class="player-card">
+          <div class="player-avatar" id="myAvatar">؟</div>
+          <h2 id="myName">تو</h2>
+          <span id="myStatus" class="player-status"></span>
+        </article>
+
+        <div class="versus">VS</div>
+
+        <article class="player-card">
+          <div class="player-avatar" id="opponentAvatar">؟</div>
+          <h2 id="opponentName">شخص مقابل</h2>
+          <span id="opponentStatus" class="player-status"></span>
+        </article>
+
+      </div>
+
+      <div class="result-intro">
+        <h2>بررسی پاسخ‌ها</h2>
+        <p>
+          پاسخ‌های هر دو نفر را در هر مرحله با هم مقایسه کنید.
+        </p>
+      </div>
+
+      <div id="stagesContainer"></div>
+
+    </section>
+
+  </main>
+
+  <script type="module" src="./challenge-result.js"></script>
+
+</body>
+</html>
