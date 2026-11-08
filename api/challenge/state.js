@@ -1,4 +1,4 @@
-
+    
 import { adminAuth, adminDb } from "../../lib/firebaseAdmin.js";
 
 export default async function handler(req, res) {
@@ -51,74 +51,79 @@ export default async function handler(req, res) {
 
     const challenge = snapshot.data();
 
-    if (
-      challenge.player1 !== currentUid &&
-      challenge.player2 !== currentUid
-    ) {
+    const isPlayer1 = challenge.player1 === currentUid;
+    const isPlayer2 = challenge.player2 === currentUid;
+
+    if (!isPlayer1 && !isPlayer2) {
       return res.status(403).json({
         success: false,
         message: "اجازه دسترسی نداری."
       });
     }
 
-    if (challenge.status !== "accepted") {
+    if (
+      !["accepted", "completed"].includes(challenge.status)
+    ) {
       return res.status(409).json({
         success: false,
         message: "چالش هنوز شروع نشده."
       });
     }
 
-    const stage = challenge.currentStage;
-    const questionIndex = challenge.currentQuestion;
-    const answerKey = `${stage}_${questionIndex}`;
+    const myProgress = isPlayer1
+      ? challenge.player1Progress || {}
+      : challenge.player2Progress || {};
 
-    const answers = challenge.answers?.[answerKey] || {};
+    const opponentProgress = isPlayer1
+      ? challenge.player2Progress || {}
+      : challenge.player1Progress || {};
 
-    const myAnswer = answers[currentUid] || null;
+    const nextQuestion = Number.isInteger(
+      myProgress.nextQuestion
+    )
+      ? myProgress.nextQuestion
+      : 0;
 
-    const bothAnswered =
-      Boolean(answers[challenge.player1]) &&
-      Boolean(answers[challenge.player2]);
+    const completed = myProgress.completed === true;
+    const stopped = myProgress.stopped === true;
 
-    if (!bothAnswered) {
-      return res.status(200).json({
-        success: true,
-        bothAnswered: false,
-        myAnswered: Boolean(myAnswer),
-        stage,
-        questionIndex
-      });
-    }
+    const otherFinished =
+      opponentProgress.completed === true ||
+      opponentProgress.stopped === true;
 
-    const [player1Snapshot, player2Snapshot] =
-      await Promise.all([
-        adminDb.collection("users").doc(challenge.player1).get(),
-        adminDb.collection("users").doc(challenge.player2).get()
-      ]);
-
-    const player1 = player1Snapshot.exists
-      ? player1Snapshot.data()
-      : {};
-
-    const player2 = player2Snapshot.exists
-      ? player2Snapshot.data()
-      : {};
+    const bothFinished =
+      (completed || stopped) && otherFinished;
 
     return res.status(200).json({
       success: true,
-      bothAnswered: true,
-      stage,
-      questionIndex,
-      answers: {
-        player1: {
-          name: player1.firstName || "بازیکن اول",
-          answer: answers[challenge.player1]
-        },
-        player2: {
-          name: player2.firstName || "بازیکن دوم",
-          answer: answers[challenge.player2]
-        }
-      }
+
+      status: challenge.status,
+
+      myProgress: {
+        nextQuestion,
+        currentStage: completed || stopped
+          ? myProgress.stage || 4
+          : Math.floor(nextQuestion / 5) + 1,
+
+        currentQuestion: completed || stopped
+          ? 4
+          : nextQuestion % 5,
+
+        completed,
+        stopped,
+        decision: myProgress.decision || null,
+
+        answers: myProgress.answers || {}
+      },
+
+      opponentProgress: {
+        completed: opponentProgress.completed === true,
+        stopped: opponentProgress.stopped === true,
+        finished: otherFinished
+      },
+
+      bothFinished,
+      resultAvailable: bothFinished
     });
 
   } catch (error) {
@@ -130,3 +135,5 @@ export default async function handler(req, res) {
     });
   }
 }
+
+
