@@ -1,6 +1,8 @@
 
 import { adminAuth, adminDb } from "../../lib/firebaseAdmin.js";
 
+const TOTAL_QUESTIONS = 20;
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({
@@ -19,10 +21,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const token = authorization.slice(7);
-    const decoded = await adminAuth.verifyIdToken(token);
-    const currentUid = decoded.uid;
+    const decoded = await adminAuth.verifyIdToken(
+      authorization.slice(7)
+    );
 
+    const currentUid = decoded.uid;
     const challengeId = req.query.challengeId;
 
     if (
@@ -50,28 +53,31 @@ export default async function handler(req, res) {
 
     const challenge = challengeSnapshot.data();
 
-    if (
-      challenge.player1 !== currentUid &&
-      challenge.player2 !== currentUid
-    ) {
+    const isPlayer1 = challenge.player1 === currentUid;
+    const isPlayer2 = challenge.player2 === currentUid;
+
+    if (!isPlayer1 && !isPlayer2) {
       return res.status(403).json({
         success: false,
         message: "اجازه دسترسی به این اتاق رو نداری."
       });
     }
 
-    if (challenge.status !== "accepted") {
+    if (
+      !["accepted", "completed", "stopped"].includes(
+        challenge.status
+      )
+    ) {
       return res.status(409).json({
         success: false,
         status: challenge.status,
-        message: "هنوز هر دو بازیکن برای شروع چالش آماده نیستند."
+        message: "چالش هنوز توسط هر دو نفر پذیرفته نشده."
       });
     }
 
-    const opponentUid =
-      challenge.player1 === currentUid
-        ? challenge.player2
-        : challenge.player1;
+    const opponentUid = isPlayer1
+      ? challenge.player2
+      : challenge.player1;
 
     const opponentSnapshot = await adminDb
       .collection("users")
@@ -82,14 +88,60 @@ export default async function handler(req, res) {
       ? opponentSnapshot.data()
       : {};
 
+    const myProgress = isPlayer1
+      ? challenge.player1Progress || {}
+      : challenge.player2Progress || {};
+
+    const opponentProgress = isPlayer1
+      ? challenge.player2Progress || {}
+      : challenge.player1Progress || {};
+
+    const nextQuestion = Number.isInteger(
+      myProgress.nextQuestion
+    )
+      ? myProgress.nextQuestion
+      : 0;
+
+    const completed = myProgress.completed === true;
+    const stopped = myProgress.stopped === true;
+
+    const currentStage = completed || stopped
+      ? myProgress.stage || 4
+      : Math.floor(nextQuestion / 5) + 1;
+
+    const currentQuestion = completed || stopped
+      ? 4
+      : nextQuestion % 5;
+
     return res.status(200).json({
       success: true,
+
       challenge: {
         challengeId,
         status: challenge.status,
-        currentStage: challenge.currentStage,
-        currentQuestion: challenge.currentQuestion
+
+        myProgress: {
+          nextQuestion,
+          currentStage,
+          currentQuestion,
+          completed,
+          stopped,
+          decision: myProgress.decision || null
+        },
+
+        opponentProgress: {
+          completed: opponentProgress.completed === true,
+          stopped: opponentProgress.stopped === true
+        },
+
+        bothCompleted:
+          challenge.status === "completed",
+
+        resultAvailable:
+          challenge.status === "completed" ||
+          challenge.status === "stopped"
       },
+
       opponent: {
         firstName: opponent.firstName || "",
         lastName: opponent.lastName || ""
@@ -105,3 +157,4 @@ export default async function handler(req, res) {
     });
   }
 }
+
