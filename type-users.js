@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -25,8 +26,22 @@ const chatButton = document.getElementById("chatButton");
 const challengeButton = document.getElementById("challengeButton");
 const backButton = document.getElementById("backButton");
 
+// عناصر دعوت‌ها
+const incomingChallengesSection = document.getElementById(
+  "incomingChallengesSection"
+);
+
+const incomingChallengesMessage = document.getElementById(
+  "incomingChallengesMessage"
+);
+
+const incomingChallengesList = document.getElementById(
+  "incomingChallengesList"
+);
+
 let profiles = [];
 let currentIndex = 0;
+let currentUser = null;
 
 // دسته‌بندی ویژگی‌ها
 const categories = [
@@ -34,6 +49,14 @@ const categories = [
   { key: "style", title: "استایل" },
   { key: "interests", title: "علایق" }
 ];
+
+// نمایش پیام دعوت‌ها
+function showChallengeStatus(text, type = "") {
+  incomingChallengesMessage.textContent = text;
+
+  incomingChallengesMessage.className =
+    `challenge-status-message ${type}`;
+}
 
 // تبدیل جزئیات به نقشه کدها
 function createFeatureMap(details) {
@@ -138,11 +161,7 @@ function calculateSimilarity(myDetails, otherDetails) {
     ? Math.round((matched / total) * 100)
     : 0;
 
-  return {
-    percentage,
-    common,
-    different
-  };
+  return { percentage, common, different };
 }
 
 // نمایش ویژگی‌ها
@@ -330,6 +349,188 @@ async function loadProfiles(user) {
   }
 }
 
+// ساخت کارت دعوت
+function createInvitationCard(invitation) {
+  const card = document.createElement("div");
+  card.className = "challenge-invitation-card";
+
+  const info = document.createElement("div");
+  info.className = "challenge-invitation-info";
+
+  const details = document.createElement("div");
+
+  const name = document.createElement("strong");
+  name.textContent =
+    `${invitation.firstName || ""} ${invitation.lastName || ""}`.trim()
+    || "یک کاربر";
+
+  const description = document.createElement("p");
+  description.textContent =
+    "تو رو به یک چالش دونفره دعوت کرده! قبول می‌کنی؟";
+
+  details.append(name, description);
+  info.appendChild(details);
+
+  const actions = document.createElement("div");
+  actions.className = "challenge-invitation-actions";
+
+  const acceptButton = document.createElement("button");
+  acceptButton.className = "accept-challenge-button";
+  acceptButton.textContent = "قبول می‌کنم 😈";
+
+  const rejectButton = document.createElement("button");
+  rejectButton.className = "reject-challenge-button";
+  rejectButton.textContent = "نه، فعلاً";
+
+  acceptButton.addEventListener("click", () => {
+    respondToChallenge(
+      invitation.challengeId,
+      "accept",
+      acceptButton,
+      rejectButton
+    );
+  });
+
+  rejectButton.addEventListener("click", () => {
+    respondToChallenge(
+      invitation.challengeId,
+      "reject",
+      acceptButton,
+      rejectButton
+    );
+  });
+
+  actions.append(acceptButton, rejectButton);
+  card.append(info, actions);
+
+  return card;
+}
+
+// دریافت دعوت‌های دریافتی
+async function loadIncomingChallenges() {
+  if (!currentUser || !incomingChallengesSection) return;
+
+  incomingChallengesSection.hidden = false;
+  incomingChallengesList.replaceChildren();
+
+  try {
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch("/api/challenge/incoming", {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "دریافت دعوت‌ها ناموفق بود."
+      );
+    }
+
+    const invitations = result.invitations || [];
+
+    if (!invitations.length) {
+      showChallengeStatus("فعلاً دعوت جدیدی نداری. هر وقت کسی دعوتت کنه اینجا می‌بینیش! 👀");
+      return;
+    }
+
+    showChallengeStatus(
+      `${invitations.length} دعوت منتظر پاسخ توئه! 🔥`,
+      "success"
+    );
+
+    invitations.forEach(invitation => {
+      incomingChallengesList.appendChild(
+        createInvitationCard(invitation)
+      );
+    });
+
+  } catch (error) {
+    console.error("Incoming challenges error:", error);
+    showChallengeStatus(
+      error.message || "دریافت دعوت‌ها با مشکل مواجه شد.",
+      "error"
+    );
+  }
+}
+
+// قبول یا رد دعوت
+async function respondToChallenge(
+  challengeId,
+  action,
+  acceptButton,
+  rejectButton
+) {
+  try {
+    acceptButton.disabled = true;
+    rejectButton.disabled = true;
+
+    showChallengeStatus(
+      action === "accept"
+        ? "داریم دعوت رو قبول می‌کنیم..."
+        : "در حال رد دعوت..."
+    );
+
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch("/api/challenge/respond", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        challengeId,
+        action
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "ثبت پاسخ ناموفق بود."
+      );
+    }
+
+    if (action === "accept") {
+      sessionStorage.setItem(
+        "acceptedChallenge",
+        JSON.stringify({
+          challengeId,
+          status: "accepted"
+        })
+      );
+
+      showChallengeStatus(
+        "دعوت رو قبول کردی! 🎮 حالا نوبت ساخت اتاق مشترکه.",
+        "success"
+      );
+    } else {
+      showChallengeStatus(
+        "دعوت رد شد. تصمیم خودته! 👍",
+        "success"
+      );
+    }
+
+    await loadIncomingChallenges();
+
+  } catch (error) {
+    console.error("Respond challenge error:", error);
+
+    showChallengeStatus(
+      error.message || "ثبت پاسخ با مشکل مواجه شد.",
+      "error"
+    );
+
+    acceptButton.disabled = false;
+    rejectButton.disabled = false;
+  }
+}
+
 // نفر بعدی
 nextButton.addEventListener("click", () => {
   if (!profiles.length) return;
@@ -362,7 +563,9 @@ challengeButton.addEventListener("click", () => {
 
   const selectedUser = profiles[currentIndex];
 
-  if (!selectedUser.uid) {
+  const opponentUid = selectedUser.uid || selectedUser.id;
+
+  if (!opponentUid) {
     message.textContent =
       "شناسه این کاربر پیدا نشد! دوباره صفحه رو بارگذاری کن.";
 
@@ -372,7 +575,7 @@ challengeButton.addEventListener("click", () => {
   sessionStorage.setItem(
     "challengeOpponent",
     JSON.stringify({
-      uid: selectedUser.uid,
+      uid: opponentUid,
       firstName: selectedUser.firstName || "",
       lastName: selectedUser.lastName || "",
       age: selectedUser.age || null
@@ -394,5 +597,9 @@ onAuthStateChanged(auth, user => {
     return;
   }
 
+  currentUser = user;
+
   loadProfiles(user);
+  loadIncomingChallenges();
 });
+
