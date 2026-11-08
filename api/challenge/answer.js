@@ -2,6 +2,10 @@
 import { adminAuth, adminDb } from "../../lib/firebaseAdmin.js";
 import { FieldValue } from "firebase-admin/firestore";
 
+const QUESTIONS_PER_STAGE = 5;
+const TOTAL_STAGES = 4;
+const TOTAL_QUESTIONS = QUESTIONS_PER_STAGE * TOTAL_STAGES;
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -30,7 +34,8 @@ export default async function handler(req, res) {
       challengeId,
       stage,
       questionIndex,
-      answer
+      answer,
+      decision
     } = req.body || {};
 
     if (
@@ -38,10 +43,10 @@ export default async function handler(req, res) {
       !challengeId.trim() ||
       !Number.isInteger(stage) ||
       stage < 1 ||
-      stage > 4 ||
+      stage > TOTAL_STAGES ||
       !Number.isInteger(questionIndex) ||
       questionIndex < 0 ||
-      questionIndex > 4 ||
+      questionIndex >= QUESTIONS_PER_STAGE ||
       typeof answer !== "string" ||
       !answer.trim() ||
       answer.length > 1000
@@ -52,99 +57,145 @@ export default async function handler(req, res) {
       });
     }
 
+    // سؤال پنجم هر مرحله فقط تصمیم مثبت یا منفی است.
+    const isDecisionQuestion = questionIndex === 4;
+
+    if (
+      isDecisionQuestion &&
+      !["yes", "no"].includes(decision)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "تصمیم ادامه دادن معتبر نیست."
+      });
+    }
+
+    if (!isDecisionQuestion && decision !== undefined) {
+      return res.status(400).json({
+        success: false,
+        message: "تصمیم فقط برای سؤال پایانی مرحله مجاز است."
+      });
+    }
+
+    const questionNumber =
+      (stage - 1) * QUESTIONS_PER_STAGE + questionIndex;
+
     const challengeRef = adminDb
       .collection("challenges")
       .doc(challengeId);
 
-    const result = await adminDb.runTransaction(async transaction => {
-      const snapshot = await transaction.get(challengeRef);
+    const result = await adminDb.runTransaction(
+      async transaction => {
+        const snapshot = await transaction.get(challengeRef);
 
-      if (!snapshot.exists) {
-        throw new Error("CHALLENGE_NOT_FOUND");
-      }
+        if (!snapshot.exists) {
+          throw new Error("CHALLENGE_NOT_FOUND");
+        }
 
-      const challenge = snapshot.data();
+        const challenge = snapshot.data();
 
-      if (
-        challenge.player1 !== currentUid &&
-        challenge.player2 !== currentUid
-      ) {
-        throw new Error("NOT_AUTHORIZED");
-      }
+        const isPlayer1 = challenge.player1 === currentUid;
+        const isPlayer2 = challenge.player2 === currentUid;
 
-      if (challenge.status !== "accepted") {
-        throw new Error("CHALLENGE_NOT_ACTIVE");
-      }
+        if (!isPlayer1 && !isPlayer2) {
+          throw new Error("NOT_AUTHORIZED");
+        }
 
-      if (
-        challenge.currentStage !== stage ||
-        challenge.currentQuestion !== questionIndex
-      ) {
-        throw new Error("QUESTION_MISMATCH");
-      }
+        if (challenge.status !== "accepted") {
+          throw new Error("CHALLENGE_NOT_ACTIVE");
+        }
 
-      const answerKey = `${stage}_${questionIndex}`;
+        const progressField = isPlayer1
+          ? "player1Progress"
+          : "player2Progress";
 
-      const questionAnswers =
-        challenge.answers?.[answerKey] || {};
+        const myProgress = challenge[progressField] || {
+          nextQuestion: 0,
+          answers: {},
+          completed: false,
+          stopped: false
+        };
 
-      if (questionAnswers[currentUid]) {
-        throw new Error("ALREADY_ANSWERED");
-      }
+        if (myProgress.completed || myProgress.stopped) {
+          throw new Error("PATH_ALREADY_FINISHED");
+        }
 
-      const updatedAnswers = {
-        ...questionAnswers,
-        [currentUid]: answer.trim()
-      };
+        if (questionNumber !== myProgress.nextQuestion) {
+          if (questionNumber < myProgress.nextQuestion) {
+            throw new Error("ALREADY_ANSWERED");
+          }
 
-      const bothAnswered =
-        Boolean(updatedAnswers[challenge.player1]) &&
-        Boolean(updatedAnswers[challenge.player2]);
+          throw new Error("QUESTION_MISMATCH");
+        }
 
-      let revealedAnswers = null;
-
-      // تمام خواندن‌ها قبل از نوشتن انجام می‌شوند.
-      if (bothAnswered) {
-        const [player1Snapshot, player2Snapshot] =
-          await Promise.all([
-            transaction.get(
-              adminDb.collection("users").doc(challenge.player1)
-            ),
-            transaction.get(
-              adminDb.collection("users").doc(challenge.player2)
-            )
-          ]);
-
-        const player1 = player1Snapshot.exists
-          ? player1Snapshot.data()
-          : {};
-
-        const player2 = player2Snapshot.exists
-          ? player2Snapshot.data()
-          : {};
-
-        revealedAnswers = {
-          player1: {
-            name: player1.firstName || "بازیکن اول",
-            answer: updatedAnswers[challenge.player1]
-          },
-          player2: {
-            name: player2.firstName || "بازیکن دوم",
-            answer: updatedAnswers[challenge.player2]
+        const updatedAnswers = {
+          ...myProgress.answers,
+          [questionNumber]: {
+            stage,
+            questionIndex,
+            answer: answer.trim(),
+            ...(isDecisionQuestion ? { decision } : {})
           }
         };
+
+        let nextQuestion = questionNumber + 1;
+        let completed = false;
+        let stopped = false;
+
+        if (isDecisionQuestion) {
+          if (decision === "no") {
+            stopped = true;
+          } else if (stage === TOTAL_STAGES) {
+            completed = true;
+          }
+        }
+
+        const updatedProgress = {
+          nextQuestion,
+          answers: updatedAnswers,
+          completed,
+          stopped,
+          stage,
+          decision: isDecisionQuestion ? decision : null,
+          updatedAt: new Date().toISOString()
+        };
+
+        const otherProgress = isPlayer1
+          ? challenge.player2Progress || {}
+          : challenge.player1Progress || {};
+
+        const otherFinished =
+          otherProgress.completed === true ||
+          otherProgress.stopped === true;
+
+        const bothFinished =
+          (completed || stopped) && otherFinished;
+
+        const updateData = {
+          [progressField]: updatedProgress,
+          updatedAt: FieldValue.serverTimestamp()
+        };
+
+        if (bothFinished) {
+          updateData.status = "completed";
+          updateData.completedAt = FieldValue.serverTimestamp();
+        }
+
+        transaction.update(challengeRef, updateData);
+
+        return {
+          myProgress: {
+            nextQuestion,
+            completed,
+            stopped,
+            stage,
+            decision: isDecisionQuestion ? decision : null
+          },
+          bothFinished,
+          resultAvailable: bothFinished
+        };
       }
-
-      transaction.update(challengeRef, {
-        [`answers.${answerKey}.${currentUid}`]: answer.trim(),
-        updatedAt: FieldValue.serverTimestamp()
-      });
-
-      return {
-        bothAnswered,
-        answers: revealedAnswers
-      };
-    });
+    );
 
     return res.status(200).json({
       success: true,
@@ -155,9 +206,10 @@ export default async function handler(req, res) {
     const errors = {
       CHALLENGE_NOT_FOUND: [404, "چالش پیدا نشد."],
       NOT_AUTHORIZED: [403, "اجازه دسترسی نداری."],
-      CHALLENGE_NOT_ACTIVE: [409, "چالش هنوز شروع نشده."],
-      QUESTION_MISMATCH: [409, "این سؤال فعال نیست."],
-      ALREADY_ANSWERED: [409, "قبلاً جواب دادی."]
+      CHALLENGE_NOT_ACTIVE: [409, "چالش فعال نیست."],
+      QUESTION_MISMATCH: [409, "ترتیب سؤال‌ها معتبر نیست."],
+      ALREADY_ANSWERED: [409, "این سؤال قبلاً پاسخ داده شده."],
+      PATH_ALREADY_FINISHED: [409, "مسیر آزمون تو قبلاً تمام شده."]
     };
 
     const knownError = errors[error.message];
@@ -177,4 +229,6 @@ export default async function handler(req, res) {
     });
   }
 }
+
+
 
