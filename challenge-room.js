@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -37,11 +38,12 @@ let decisionAnswer = null;
 
 let myFinished = false;
 let resultAvailable = false;
-
-let polling = null;
 let isSubmitting = false;
 
-// گزینه‌های پاسخ سؤال‌های معمولی
+let polling = null;
+let resultButton = null;
+
+// گزینه‌های پاسخ
 const answerChoices = [
   "کاملاً موافقم.",
   "اول درباره‌اش صحبت می‌کنم.",
@@ -49,9 +51,7 @@ const answerChoices = [
   "جواب خودم رو می‌نویسم."
 ];
 
-// سؤال‌های بازی
-// هر مرحله ۴ سؤال معمولی دارد.
-// سؤال پنجم هر مرحله، تصمیم ادامه یا توقف است.
+// سؤال‌های چهار مرحله
 const stages = [
   {
     title: "شروع آشنایی",
@@ -94,7 +94,7 @@ const stages = [
 const DECISION_QUESTION =
   "حالا که این مرحله رو پشت سر گذاشتی، دوست داری مرحله بعدی شناخت رو با این شخص ادامه بدی؟";
 
-// ارتباط با سرور
+// ارتباط با API
 async function apiRequest(url, options = {}) {
   const token = await currentUser.getIdToken();
 
@@ -122,12 +122,24 @@ function showMessage(element, text, color = "#999") {
   element.style.color = color;
 }
 
-// تبدیل شماره سؤال به مرحله و سؤال
-function getPosition(nextQuestion) {
-  return {
-    stage: Math.floor(nextQuestion / 5) + 1,
-    questionIndex: nextQuestion % 5
-  };
+// آماده‌سازی دکمه نتیجه
+function createResultButton() {
+  if (resultButton) return;
+
+  resultButton = document.createElement("button");
+  resultButton.type = "button";
+  resultButton.textContent = "مشاهده نتیجه چالش";
+  resultButton.className = "result-button";
+
+  resultButton.addEventListener("click", () => {
+    if (!resultAvailable) return;
+
+    window.location.href =
+      `./challenge-result.html?challengeId=${encodeURIComponent(challengeId)}`;
+  });
+
+  waitingSection.appendChild(resultButton);
+  resultButton.hidden = true;
 }
 
 // آماده‌سازی اتاق
@@ -177,6 +189,8 @@ async function initializeRoom(user) {
   resultAvailable =
     data.challenge.resultAvailable === true;
 
+  createResultButton();
+
   loadingMessage.hidden = true;
   roomContent.hidden = false;
 
@@ -186,6 +200,7 @@ async function initializeRoom(user) {
     renderQuestion();
   }
 
+  updateResultAvailability();
   startPolling();
 }
 
@@ -365,7 +380,7 @@ async function submitAnswer() {
       })
     });
 
-    const progress = data.myProgress || data.progress || {};
+    const progress = data.myProgress || {};
 
     myFinished =
       progress.completed === true ||
@@ -385,21 +400,8 @@ async function submitAnswer() {
 
     renderQuestion();
 
-    showMessage(
-      answerMessage,
-      "جوابت با موفقیت ثبت شد 🔒",
-      "#4caf83"
-    );
-
   } catch (error) {
-    showMessage(
-      answerMessage,
-      error.message,
-      "#ff4058"
-    );
-
-    // اگر سرور پاسخ را قبلاً ثبت کرده باشد،
-    // وضعیت واقعی را دوباره دریافت می‌کنیم.
+    showMessage(answerMessage, error.message, "#ff4058");
     await refreshProgress();
 
   } finally {
@@ -407,7 +409,7 @@ async function submitAnswer() {
   }
 }
 
-// دریافت وضعیت جدید از سرور
+// دریافت پیشرفت واقعی از سرور
 async function refreshProgress() {
   try {
     const data = await apiRequest(
@@ -425,33 +427,30 @@ async function refreshProgress() {
 
     if (myFinished) {
       showFinishedState();
-      return;
+    } else {
+      const nextQuestion = Number.isInteger(progress.nextQuestion)
+        ? progress.nextQuestion
+        : 0;
+
+      const nextStage = Math.floor(nextQuestion / 5) + 1;
+      const nextIndex = nextQuestion % 5;
+
+      if (nextStage !== stage || nextIndex !== questionIndex) {
+        stage = nextStage;
+        questionIndex = nextIndex;
+        renderQuestion();
+      }
     }
 
-    const nextQuestion = Number.isInteger(progress.nextQuestion)
-      ? progress.nextQuestion
-      : 0;
-
-    const position = getPosition(nextQuestion);
-
-    if (
-      position.stage !== stage ||
-      position.questionIndex !== questionIndex
-    ) {
-      stage = position.stage;
-      questionIndex = position.questionIndex;
-      renderQuestion();
-    }
+    updateResultAvailability();
 
   } catch (error) {
     console.error("Refresh progress error:", error);
   }
 }
 
-// وضعیت پایان مسیر خود کاربر
+// نمایش وضعیت پایان مسیر خود کاربر
 function showFinishedState() {
-  clearInterval(polling);
-
   answerOptions.innerHTML = "";
   customAnswerContainer.hidden = true;
 
@@ -459,10 +458,7 @@ function showFinishedState() {
   waitingSection.hidden = false;
 
   questionText.textContent = "مسیر تو در این چالش به پایان رسید.";
-
-  if (questionCounter) {
-    questionCounter.textContent = "پایان مسیر";
-  }
+  questionCounter.textContent = "پایان مسیر";
 
   progressBar.style.width = "100%";
 
@@ -470,16 +466,41 @@ function showFinishedState() {
     "جواب‌هات ثبت شدن 🔒";
 
   waitingSection.querySelector("p").textContent =
-    "پیشرفت تو ذخیره شده. وقتی نفر دوم هم مسیر خودش رو به پایان برسونه، نتیجه چالش در دسترس قرار می‌گیره.";
+    "منتظریم نفر دوم هم مسیر خودش رو تموم کنه. لازم نیست هم‌زمان آنلاین باشید.";
 
   showMessage(
     roomMessage,
-    "می‌تونی بعداً دوباره وارد این چالش بشی.",
+    "پیشرفت تو ذخیره شده و می‌تونی بعداً برگردی.",
     "#4caf83"
   );
+
+  updateResultAvailability();
 }
 
-// بررسی وضعیت نفر دوم
+// بررسی آماده‌شدن نتیجه
+function updateResultAvailability() {
+  if (!resultButton) return;
+
+  if (resultAvailable) {
+    resultButton.hidden = false;
+
+    waitingSection.querySelector("h3").textContent =
+      "نتیجه چالش آماده شد! 🎉";
+
+    waitingSection.querySelector("p").textContent =
+      "هر دو نفر مسیر خودشون رو تموم کردن. حالا می‌تونید نتیجه رو ببینید.";
+
+    showMessage(
+      roomMessage,
+      "نتیجه نهایی آماده است.",
+      "#4caf83"
+    );
+  } else {
+    resultButton.hidden = true;
+  }
+}
+
+// بررسی وضعیت هر دو نفر
 async function checkChallengeState() {
   try {
     const data = await apiRequest(
@@ -490,43 +511,35 @@ async function checkChallengeState() {
       data.resultAvailable === true ||
       data.bothFinished === true;
 
-    const myProgress =
-      data.myProgress ||
-      data.challenge?.myProgress ||
-      {};
+    const progress = data.myProgress || {};
 
-    if (
-      myProgress.completed === true ||
-      myProgress.stopped === true
-    ) {
-      myFinished = true;
+    myFinished =
+      progress.completed === true ||
+      progress.stopped === true;
+
+    if (myFinished) {
       showFinishedState();
-      return;
-    }
+    } else if (Number.isInteger(progress.nextQuestion)) {
+      const nextStage =
+        Math.floor(progress.nextQuestion / 5) + 1;
 
-    const nextQuestion = Number.isInteger(myProgress.nextQuestion)
-      ? myProgress.nextQuestion
-      : null;
-
-    if (nextQuestion !== null) {
-      const position = getPosition(nextQuestion);
+      const nextIndex =
+        progress.nextQuestion % 5;
 
       if (
-        position.stage !== stage ||
-        position.questionIndex !== questionIndex
+        nextStage !== stage ||
+        nextIndex !== questionIndex
       ) {
-        stage = position.stage;
-        questionIndex = position.questionIndex;
+        stage = nextStage;
+        questionIndex = nextIndex;
         renderQuestion();
       }
     }
 
+    updateResultAvailability();
+
     if (resultAvailable) {
-      showMessage(
-        roomMessage,
-        "هر دو نفر مسیر خودشون رو به پایان رسوندن. نتیجه چالش آماده است.",
-        "#4caf83"
-      );
+      clearInterval(polling);
     }
 
   } catch (error) {
@@ -534,7 +547,7 @@ async function checkChallengeState() {
   }
 }
 
-// بررسی دوره‌ای وضعیت
+// شروع بررسی دوره‌ای
 function startPolling() {
   if (polling) clearInterval(polling);
 
