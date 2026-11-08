@@ -84,6 +84,7 @@ export default async function handler(req, res) {
       }
 
       const answerKey = `${stage}_${questionIndex}`;
+
       const questionAnswers =
         challenge.answers?.[answerKey] || {};
 
@@ -96,42 +97,33 @@ export default async function handler(req, res) {
         [currentUid]: answer.trim()
       };
 
-      transaction.update(challengeRef, {
-        [`answers.${answerKey}.${currentUid}`]: answer.trim(),
-        updatedAt: FieldValue.serverTimestamp()
-      });
-
       const bothAnswered =
         Boolean(updatedAnswers[challenge.player1]) &&
         Boolean(updatedAnswers[challenge.player2]);
 
-      if (!bothAnswered) {
-        return {
-          bothAnswered: false
-        };
-      }
+      let revealedAnswers = null;
 
-      const [player1Snapshot, player2Snapshot] =
-        await Promise.all([
-          transaction.get(
-            adminDb.collection("users").doc(challenge.player1)
-          ),
-          transaction.get(
-            adminDb.collection("users").doc(challenge.player2)
-          )
-        ]);
+      // تمام خواندن‌ها قبل از نوشتن انجام می‌شوند.
+      if (bothAnswered) {
+        const [player1Snapshot, player2Snapshot] =
+          await Promise.all([
+            transaction.get(
+              adminDb.collection("users").doc(challenge.player1)
+            ),
+            transaction.get(
+              adminDb.collection("users").doc(challenge.player2)
+            )
+          ]);
 
-      const player1 = player1Snapshot.exists
-        ? player1Snapshot.data()
-        : {};
+        const player1 = player1Snapshot.exists
+          ? player1Snapshot.data()
+          : {};
 
-      const player2 = player2Snapshot.exists
-        ? player2Snapshot.data()
-        : {};
+        const player2 = player2Snapshot.exists
+          ? player2Snapshot.data()
+          : {};
 
-      return {
-        bothAnswered: true,
-        answers: {
+        revealedAnswers = {
           player1: {
             name: player1.firstName || "بازیکن اول",
             answer: updatedAnswers[challenge.player1]
@@ -140,7 +132,17 @@ export default async function handler(req, res) {
             name: player2.firstName || "بازیکن دوم",
             answer: updatedAnswers[challenge.player2]
           }
-        }
+        };
+      }
+
+      transaction.update(challengeRef, {
+        [`answers.${answerKey}.${currentUid}`]: answer.trim(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        bothAnswered,
+        answers: revealedAnswers
       };
     });
 
@@ -152,10 +154,10 @@ export default async function handler(req, res) {
   } catch (error) {
     const errors = {
       CHALLENGE_NOT_FOUND: [404, "چالش پیدا نشد."],
-      NOT_AUTHORIZED: [403, "اجازه دسترسی به این چالش رو نداری."],
+      NOT_AUTHORIZED: [403, "اجازه دسترسی نداری."],
       CHALLENGE_NOT_ACTIVE: [409, "چالش هنوز شروع نشده."],
-      QUESTION_MISMATCH: [409, "این سؤال در حال حاضر فعال نیست."],
-      ALREADY_ANSWERED: [409, "قبلاً به این سؤال جواب دادی."]
+      QUESTION_MISMATCH: [409, "این سؤال فعال نیست."],
+      ALREADY_ANSWERED: [409, "قبلاً جواب دادی."]
     };
 
     const knownError = errors[error.message];
@@ -175,3 +177,4 @@ export default async function handler(req, res) {
     });
   }
 }
+
