@@ -1,0 +1,279 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Vazirmatn', sans-serif;
+  background:
+    radial-gradient(circle at 50% 0%, #350909 0%, transparent 38%),
+    #080808;
+  color: #fff;
+  min-height: 100vh;
+  padding: 25px 15px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.challenge-page {
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+}
+
+.challenge-header {
+  text-align: center;
+  padding: 35px 15px 30px;
+}
+
+.eyebrow {
+  display: inline-block;
+  color: #ff4545;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 18px;
+}
+
+.challenge-header h1 {
+  font-size: clamp(27px, 7vw, 43px);
+  font-weight: 900;
+  background: linear-gradient(90deg, #fff, #ff4545);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 15px;
+}
+
+.challenge-header p {
+  color: #aaa;
+  font-size: 14px;
+  line-height: 2;
+}
+
+/* بازیکنان */
+
+.players-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: linear-gradient(145deg, #171717, #0d0d0d);
+  border: 1px solid #292929;
+  border-radius: 22px;
+  padding: 25px 12px;
+  margin-bottom: 22px;
+}
+
+.player {
+  text-align: center;
+  min-width: 0;
+}
+
+.player-avatar {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #a50000, #350000);
+  border: 2px solid #ff4141;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  font-weight: 900;
+  margin: 0 auto 12px;
+  box-shadow: 0 0 25px #ff000033;
+}
+
+.player h3 {
+  font-size: 14px;
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+
+.player > span {
+  color: #777;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.versus {
+  color: #ff3434;
+  font-size: 23px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+/* مراحل */
+
+.stages-box,
+.rules-box,
+.invitation-box {
+  background: #111;
+  border: 1px solid #292929;
+  border-radius: 20px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.stages-box h2,
+.rules-box h2 {
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+
+.stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: #191919;
+  border: 1px solid #292929;
+  border-radius: 14px;
+  transition: 0.2s;
+}
+
+.stage-item:hover {
+  border-color: #a90000;
+  transform: translateX(-3px);
+}
+
+.stage-item > span {
+  min-width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #390b0b;
+  color: #ff4949;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.stage-item h3 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.stage-item p {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* قوانین */
+
+.rules-box p {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 2.3;
+  padding-right: 5px;
+}
+
+/* دعوت */
+
+.invitation-box {
+  text-align: center;
+  padding: 30px 20px;
+  border-color: #521313;
+  background:
+    radial-gradient(circle at 50% 0%, #390b0b, transparent 70%),
+    #111;
+}
+
+.invitation-icon {
+  font-size: 42px;
+  margin-bottom: 15px;
+}
+
+.invitation-box h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.invitation-box p {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 2;
+  margin-bottom: 22px;
+}
+
+#startChallengeButton,
+#cancelChallengeButton {
+  width: 100%;
+  border: none;
+  border-radius: 13px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  margin-top: 10px;
+  transition: 0.2s;
+}
+
+#startChallengeButton {
+  background: linear-gradient(90deg, #e00000, #8c0000);
+  color: #fff;
+  box-shadow: 0 5px 22px #ff000033;
+}
+
+#startChallengeButton:hover {
+  filter: brightness(1.2);
+  transform: translateY(-2px);
+}
+
+#cancelChallengeButton {
+  background: #202020;
+  color: #aaa;
+  border: 1px solid #333;
+}
+
+#cancelChallengeButton:hover {
+  color: #fff;
+  border-color: #777;
+}
+
+.message {
+  text-align: center;
+  color: #ff5555;
+  font-size: 13px;
+  margin: 15px 0;
+  line-height: 2;
+}
+
+.footer {
+  text-align: center;
+  color: #555;
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 25px 0 10px;
+}
+
+/* موبایل */
+
+@media (max-width: 400px) {
+  .challenge-header {
+    padding-top: 20px;
+  }
+
+  .stages-box,
+  .rules-box,
+  .invitation-box {
+    padding: 18px 14px;
+  }
+
+  .player-avatar {
+    width: 55px;
+    height: 55px;
+  }
+}
+
+
