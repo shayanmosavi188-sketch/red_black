@@ -52,8 +52,9 @@ const categories = [
 
 // نمایش پیام دعوت‌ها
 function showChallengeStatus(text, type = "") {
-  incomingChallengesMessage.textContent = text;
+  if (!incomingChallengesMessage) return;
 
+  incomingChallengesMessage.textContent = text;
   incomingChallengesMessage.className =
     `challenge-status-message ${type}`;
 }
@@ -166,6 +167,8 @@ function calculateSimilarity(myDetails, otherDetails) {
 
 // نمایش ویژگی‌ها
 function renderFeatures(container, items, emptyText) {
+  if (!container) return;
+
   container.replaceChildren();
 
   if (!items.length) {
@@ -433,7 +436,9 @@ async function loadIncomingChallenges() {
     const invitations = result.invitations || [];
 
     if (!invitations.length) {
-      showChallengeStatus("فعلاً دعوت جدیدی نداری. هر وقت کسی دعوتت کنه اینجا می‌بینیش! 👀");
+      showChallengeStatus(
+        "فعلاً دعوت جدیدی نداری. هر وقت کسی دعوتت کنه اینجا می‌بینیش! 👀"
+      );
       return;
     }
 
@@ -450,6 +455,7 @@ async function loadIncomingChallenges() {
 
   } catch (error) {
     console.error("Incoming challenges error:", error);
+
     showChallengeStatus(
       error.message || "دریافت دعوت‌ها با مشکل مواجه شد.",
       "error"
@@ -505,16 +511,15 @@ async function respondToChallenge(
         })
       );
 
-      showChallengeStatus(
-        "دعوت رو قبول کردی! 🎮 حالا نوبت ساخت اتاق مشترکه.",
-        "success"
-      );
-    } else {
-      showChallengeStatus(
-        "دعوت رد شد. تصمیم خودته! 👍",
-        "success"
-      );
+      // ورود مستقیم به اتاق چالش
+      window.location.href = "challenge-room.html";
+      return;
     }
+
+    showChallengeStatus(
+      "دعوت رد شد. تصمیم خودته! 👍",
+      "success"
+    );
 
     await loadIncomingChallenges();
 
