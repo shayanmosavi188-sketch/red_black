@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
 :root {
@@ -257,7 +256,8 @@ button {
 
 #chatButton,
 #nextButton,
-#backButton {
+#backButton,
+#challengeButton {
   width: 100%;
   padding: 15px;
   border-radius: 14px;
@@ -278,6 +278,13 @@ button {
   border: 1px solid #3b3b3b;
 }
 
+#challengeButton {
+  background: linear-gradient(135deg, #3b101c, #79142b);
+  color: #fff;
+  border: 1px solid #a52a45;
+  box-shadow: 0 7px 25px #ed234525;
+}
+
 #backButton {
   margin-top: 17px;
   background: transparent;
@@ -287,9 +294,140 @@ button {
 
 #chatButton:hover,
 #nextButton:hover,
-#backButton:hover {
+#backButton:hover,
+#challengeButton:hover {
   transform: translateY(-2px);
   filter: brightness(1.15);
+}
+
+/* دعوت‌های چالش */
+
+#incomingChallengesSection {
+  margin-bottom: 25px;
+  animation: appear .45s ease;
+}
+
+#incomingChallengesSection .section {
+  margin-top: 0;
+  padding: 18px;
+  background: linear-gradient(145deg, #1b1114, #111);
+  border: 1px solid #54202d;
+  border-radius: 20px;
+  box-shadow: 0 10px 35px #00000060;
+}
+
+#incomingChallengesSection h2 {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--red-light);
+  margin-bottom: 9px;
+}
+
+.challenge-status-message {
+  padding: 11px 13px;
+  margin: 12px 0;
+  border-radius: 11px;
+  background: #211719;
+  color: #e9cbd1;
+  border: 1px solid #49232c;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.challenge-status-message.success {
+  background: #14251b;
+  color: #9ce5b1;
+  border-color: #285d3a;
+}
+
+.challenge-status-message.error {
+  background: #301319;
+  color: #ff9aaa;
+  border-color: #76283a;
+}
+
+.challenge-invitation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 16px;
+  margin-top: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #24131a, #151515);
+  border: 1px solid #713044;
+  animation: appear .35s ease;
+}
+
+.challenge-invitation-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.challenge-invitation-info::before {
+  content: "🎮";
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 13px;
+  background: #401522;
+  font-size: 21px;
+}
+
+.challenge-invitation-info strong {
+  display: block;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.challenge-invitation-info p {
+  margin-top: 5px;
+  color: #aaa;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.challenge-invitation-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.challenge-invitation-actions button {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  transition: .2s ease;
+}
+
+.accept-challenge-button {
+  background: linear-gradient(135deg, #ff3658, #b80e31);
+  color: white;
+  box-shadow: 0 5px 18px #ed234530;
+}
+
+.reject-challenge-button {
+  background: #222;
+  color: #bbb;
+  border: 1px solid #444;
+}
+
+.accept-challenge-button:hover,
+.reject-challenge-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+
+.challenge-invitation-actions button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .page-footer {
@@ -327,5 +465,9 @@ button {
 
   .profile-card {
     padding: 20px 14px;
+  }
+
+  .challenge-invitation-actions button {
+    font-size: 11px;
   }
 }
