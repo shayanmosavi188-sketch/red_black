@@ -1,4 +1,3 @@
-
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -23,6 +22,7 @@ const rank = document.getElementById("rank");
 
 const nextButton = document.getElementById("nextButton");
 const chatButton = document.getElementById("chatButton");
+const challengeButton = document.getElementById("challengeButton");
 const backButton = document.getElementById("backButton");
 
 let profiles = [];
@@ -64,7 +64,7 @@ function createFeatureMap(details) {
   return map;
 }
 
-// مقایسه ویژگی‌ها با کدهای مشترک
+// مقایسه ویژگی‌ها
 function calculateSimilarity(myDetails, otherDetails) {
   const mine = createFeatureMap(myDetails);
   const theirs = createFeatureMap(otherDetails);
@@ -307,12 +307,14 @@ async function loadProfiles(user) {
 
       nextButton.disabled = true;
       chatButton.disabled = true;
+      challengeButton.disabled = true;
 
       return;
     }
 
     nextButton.disabled = false;
     chatButton.disabled = false;
+    challengeButton.disabled = false;
 
     message.textContent = "";
 
@@ -354,6 +356,32 @@ chatButton.addEventListener("click", () => {
   window.location.href = "chat.html";
 });
 
+// دعوت به چالش
+challengeButton.addEventListener("click", () => {
+  if (!profiles.length) return;
+
+  const selectedUser = profiles[currentIndex];
+
+  if (!selectedUser.uid) {
+    message.textContent =
+      "شناسه این کاربر پیدا نشد! دوباره صفحه رو بارگذاری کن.";
+
+    return;
+  }
+
+  sessionStorage.setItem(
+    "challengeOpponent",
+    JSON.stringify({
+      uid: selectedUser.uid,
+      firstName: selectedUser.firstName || "",
+      lastName: selectedUser.lastName || "",
+      age: selectedUser.age || null
+    })
+  );
+
+  window.location.href = "challenge.html";
+});
+
 // بازگشت
 backButton.addEventListener("click", () => {
   window.location.href = "users.html";
@@ -368,3 +396,6 @@ onAuthStateChanged(auth, user => {
 
   loadProfiles(user);
 });
+
+
+
