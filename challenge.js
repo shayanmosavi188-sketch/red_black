@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -14,13 +15,14 @@ const challengeMessage = document.getElementById("challengeMessage");
 const startButton = document.getElementById("startChallengeButton");
 const cancelButton = document.getElementById("cancelChallengeButton");
 
-// اطلاعات حریف انتخاب‌شده
+// اطلاعات بازیکنان
 let opponent = null;
 let currentUser = null;
 
 // نمایش پیام
 function showMessage(text, type = "error") {
   challengeMessage.textContent = text;
+
   challengeMessage.style.color =
     type === "success" ? "#48d597" : "#ff5555";
 }
@@ -32,23 +34,27 @@ function loadOpponent() {
       sessionStorage.getItem("challengeOpponent");
 
     if (!savedOpponent) {
-      throw new Error("هیچ حریفی برای چالش انتخاب نشده!");
+      throw new Error("هیچ بازیکنی برای چالش انتخاب نشده!");
     }
 
     opponent = JSON.parse(savedOpponent);
 
+    // پشتیبانی از هر دو نام id و uid
+    opponent.uid = opponent.uid || opponent.id;
+
     if (!opponent.uid) {
-      throw new Error("اطلاعات حریف معتبر نیست.");
+      throw new Error("شناسه بازیکن معتبر نیست.");
     }
 
     opponentName.textContent =
-      `${opponent.firstName} ${opponent.lastName}`.trim() || "بازیکن دوم";
+      `${opponent.firstName || ""} ${opponent.lastName || ""}`.trim()
+      || "بازیکن دوم";
 
     opponentAvatar.textContent =
       opponent.firstName?.charAt(0) || "?";
 
     invitationMessage.textContent =
-      `قراره یک چالش ۱۶ سؤالی با ${opponent.firstName || "این کاربر"} داشته باشی!`;
+      `قراره یک چالش ۱۶ سؤالی با ${opponent.firstName || "این بازیکن"} داشته باشی!`;
 
     return true;
 
@@ -59,7 +65,7 @@ function loadOpponent() {
   }
 }
 
-// نمایش اطلاعات بازیکن اول
+// نمایش اطلاعات کاربر فعلی
 function loadCurrentUser(user) {
   currentUser = user;
 
@@ -70,8 +76,8 @@ function loadCurrentUser(user) {
     user.displayName?.charAt(0) || "R";
 }
 
-// آماده‌سازی اولیه بازی
-function prepareChallenge() {
+// ارسال دعوت واقعی به سرور
+async function sendChallengeInvitation() {
   if (!currentUser || !opponent) {
     showMessage("اطلاعات بازیکنان کامل نیست!");
     return;
@@ -82,38 +88,77 @@ function prepareChallenge() {
     return;
   }
 
-  const challengeSetup = {
-    player1: currentUser.uid,
-    player2: opponent.uid,
-    opponentName: opponent.firstName || "بازیکن دوم",
-    status: "prepared",
-    createdAt: Date.now()
-  };
+  try {
+    startButton.disabled = true;
+    startButton.textContent = "در حال ارسال دعوت...";
 
-  sessionStorage.setItem(
-    "challengeSetup",
-    JSON.stringify(challengeSetup)
-  );
+    showMessage("داریم دعوت رو ارسال می‌کنیم... 😈", "success");
 
-  invitationMessage.textContent =
-    "اطلاعات بازی آماده شد! حالا می‌تونیم وارد مرحله ساخت اتاق بازی بشیم. 🔥";
+    // دریافت توکن احراز هویت Firebase
+    const token = await currentUser.getIdToken();
 
-  startButton.textContent = "آماده شد ✓";
-  startButton.disabled = true;
+    // ارسال درخواست به API
+    const response = await fetch("/api/challenge/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        opponentUid: opponent.uid
+      })
+    });
 
-  showMessage(
-    "آماده‌سازی با موفقیت انجام شد!",
-    "success"
-  );
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "ارسال دعوت با مشکل مواجه شد."
+      );
+    }
+
+    // ذخیره شناسه چالش
+    sessionStorage.setItem(
+      "challengeSetup",
+      JSON.stringify({
+        challengeId: result.challengeId,
+        player1: currentUser.uid,
+        player2: opponent.uid,
+        opponentName: opponent.firstName || "بازیکن دوم",
+        status: "pending",
+        createdAt: Date.now()
+      })
+    );
+
+    invitationMessage.textContent =
+      `دعوت برای ${opponent.firstName || "بازیکن دوم"} ارسال شد! حالا باید پاسخ بده.`;
+
+    startButton.textContent = "دعوت ارسال شد ✓";
+
+    showMessage(
+      "دعوت با موفقیت ارسال شد! منتظر پاسخ بازیکن دوم بمون. 🔥",
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Challenge invitation error:", error);
+
+    showMessage(
+      error.message || "ارسال دعوت ناموفق بود."
+    );
+
+    startButton.disabled = false;
+    startButton.textContent = "ارسال دعوت دوباره 🎮";
+  }
 }
 
-// دکمه آماده‌سازی
+// دکمه ارسال دعوت
 startButton.addEventListener(
   "click",
-  prepareChallenge
+  sendChallengeInvitation
 );
 
-// بازگشت به کاربران
+// بازگشت به صفحه کاربران
 cancelButton.addEventListener("click", () => {
   window.location.href = "type-users.html";
 });
