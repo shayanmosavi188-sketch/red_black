@@ -1,0 +1,318 @@
+import { auth } from "./firebase.js";
+import { onAuthStateChanged } from "firebase/auth";
+
+// عناصر صفحه
+const loadingMessage = document.getElementById("loadingMessage");
+const errorMessage = document.getElementById("errorMessage");
+const errorText = document.getElementById("errorText");
+const resultContent = document.getElementById("resultContent");
+
+const myAvatar = document.getElementById("myAvatar");
+const myName = document.getElementById("myName");
+const myStatus = document.getElementById("myStatus");
+
+const opponentAvatar = document.getElementById("opponentAvatar");
+const opponentName = document.getElementById("opponentName");
+const opponentStatus = document.getElementById("opponentStatus");
+
+const stagesContainer = document.getElementById("stagesContainer");
+
+// وضعیت
+let currentUser = null;
+let challengeId = null;
+
+// سؤال‌های چهار مرحله؛ دقیقاً مطابق challenge-room.js
+const stages = [
+  {
+    title: "شروع آشنایی",
+    questions: [
+      "اگر طرف مقابل همیشه دیر جواب بده، چه واکنشی نشون می‌دی؟",
+      "اگر چند بار پشت سر هم ازت بخواد براش عکس بفرستی، نظرت چیه؟",
+      "اگر همیشه تو شروع‌کننده گفتگو باشی، چیکار می‌کنی؟",
+      "اگر درست لحظه آخر قرار دوستانه رو کنسل کنه، واکنشت چیه؟"
+    ]
+  },
+  {
+    title: "یخ‌ها آب می‌شن",
+    questions: [
+      "اگر شوخی طرف مقابل از حد و مرزت عبور کنه، چطور برخورد می‌کنی؟",
+      "اگر مدام بخواد بدونه کجا هستی و با چه کسی وقت می‌گذرونی، چه حسی داری؟",
+      "اگر یک موضوع خصوصی رو بدون اجازه‌ات برای دیگران تعریف کنه، چه واکنشی داری؟",
+      "اگر ببینی با بقیه خیلی صمیمی‌تر از تو رفتار می‌کنه، چطور برخورد می‌کنی؟"
+    ]
+  },
+  {
+    title: "دیگه غریبه نیستید",
+    questions: [
+      "اگر یک روز خیلی بد داشته باشی، ترجیح می‌دی طرف مقابل چطور کنارت باشه؟",
+      "اگر یک موضوع شخصی و مهم رو باهات در میون بذاره، چطور واکنش نشون می‌دی؟",
+      "اگر سر یک موضوع مهم اختلاف نظر داشته باشید، چطور حلش می‌کنی؟",
+      "اگر نصف شب برای صحبت درباره یک مشکل سراغت بیاد، چه برخوردی داری؟"
+    ]
+  },
+  {
+    title: "بدون فیلتر",
+    questions: [
+      "اگر درباره یکی از تجربه‌های سخت گذشته‌ات سؤال کنه، چقدر راحت صحبت می‌کنی؟",
+      "اگر گاهی به تنهایی و فضای شخصی نیاز داشته باشی، چطور مطرحش می‌کنی؟",
+      "اگر ازت بخواد صادقانه یکی از نقاط ضعفت رو بگی، چه واکنشی داری؟",
+      "اگر بخواید شناخت بیشتری از هم پیدا کنید، چه پیشنهادی داری؟"
+    ]
+  }
+];
+
+const decisionQuestion =
+  "حالا که این مرحله رو پشت سر گذاشتی، دوست داری مرحله بعدی شناخت رو با این شخص ادامه بدی؟";
+
+// درخواست API
+async function apiRequest(url) {
+  const token = await currentUser.getIdToken();
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "دریافت نتیجه چالش با خطا مواجه شد."
+    );
+  }
+
+  return data;
+}
+
+// نمایش خطا
+function showError(message) {
+  loadingMessage.classList.add("hidden");
+  resultContent.classList.add("hidden");
+  errorMessage.classList.remove("hidden");
+
+  errorText.textContent = message;
+}
+
+// وضعیت پایان بازیکن
+function getPlayerStatus(player) {
+  if (player.completed === true) {
+    return "تمام مراحل را کامل کرد";
+  }
+
+  if (player.stopped === true) {
+    const stage = Number(player.stoppedAtStage);
+
+    if (stage >= 1 && stage <= 4) {
+      return `در مرحله ${stage} متوقف شد`;
+    }
+
+    return "مسیرش را متوقف کرد";
+  }
+
+  return "وضعیت نامشخص";
+}
+
+// ساخت کارت اطلاعات بازیکنان
+function renderPlayers(me, opponent) {
+  myName.textContent = me.name || "تو";
+  myAvatar.textContent =
+    (me.name || "؟").trim().charAt(0) || "؟";
+  myStatus.textContent = getPlayerStatus(me);
+
+  opponentName.textContent =
+    opponent.name || "بازیکن دوم";
+
+  opponentAvatar.textContent =
+    (opponent.name || "؟").trim().charAt(0) || "؟";
+
+  opponentStatus.textContent = getPlayerStatus(opponent);
+}
+
+// ساخت کارت پاسخ یک بازیکن
+function createAnswerCard(label, answer) {
+  const card = document.createElement("div");
+  card.className = "answer-card";
+
+  const title = document.createElement("div");
+  title.className = "answer-label";
+  title.textContent = label;
+
+  const text = document.createElement("div");
+  text.className = "answer-text";
+  text.textContent =
+    typeof answer === "string" && answer.trim()
+      ? answer
+      : "پاسخی ثبت نشده است.";
+
+  card.append(title, text);
+
+  return card;
+}
+
+// ساخت یک سؤال و پاسخ‌های دو نفر
+function createQuestionItem({
+  question,
+  questionNumber,
+  me,
+  opponent,
+  decision = false
+}) {
+  const item = document.createElement("article");
+
+  item.className = decision
+    ? "question-item decision-item"
+    : "question-item";
+
+  const number = document.createElement("div");
+  number.className = "question-number";
+  number.textContent = decision
+    ? "تصمیم پایان مرحله"
+    : `سؤال ${questionNumber}`;
+
+  const title = document.createElement("h4");
+  title.className = "question-title";
+  title.textContent = question;
+
+  const answersGrid = document.createElement("div");
+  answersGrid.className = "answers-grid";
+
+  const meAnswer = me.answers?.[String(
+    decision
+      ? questionNumber
+      : questionNumber
+  )]?.answer;
+
+  const opponentAnswer =
+    opponent.answers?.[String(questionNumber)]?.answer;
+
+  answersGrid.append(
+    createAnswerCard("پاسخ تو", meAnswer),
+    createAnswerCard("پاسخ نفر مقابل", opponentAnswer)
+  );
+
+  item.append(number, title, answersGrid);
+
+  return item;
+}
+
+// نمایش تمام مراحل
+function renderStages(me, opponent) {
+  stagesContainer.innerHTML = "";
+
+  stages.forEach((stageData, stageIndex) => {
+    const stageCard = document.createElement("section");
+    stageCard.className = "stage-card";
+
+    const header = document.createElement("header");
+    header.className = "stage-header";
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      `مرحله ${stageIndex + 1}: ${stageData.title}`;
+
+    const description = document.createElement("p");
+    description.textContent =
+      "پاسخ‌های ثبت‌شده هر دو نفر";
+
+    header.append(heading, description);
+    stageCard.appendChild(header);
+
+    // چهار سؤال معمولی
+    stageData.questions.forEach((question, questionIndex) => {
+      const questionNumber =
+        stageIndex * 5 + questionIndex;
+
+      stageCard.appendChild(
+        createQuestionItem({
+          question,
+          questionNumber,
+          me,
+          opponent,
+          decision: false
+        })
+      );
+    });
+
+    // سؤال تصمیم‌گیری
+    const decisionNumber = stageIndex * 5 + 4;
+
+    stageCard.appendChild(
+      createQuestionItem({
+        question: decisionQuestion,
+        questionNumber: decisionNumber,
+        me,
+        opponent,
+        decision: true
+      })
+    );
+
+    stagesContainer.appendChild(stageCard);
+  });
+}
+
+// دریافت و نمایش نتیجه
+async function loadResult() {
+  try {
+    const data = await apiRequest(
+      `/api/challenge/result?challengeId=${encodeURIComponent(challengeId)}`
+    );
+
+    if (!data.success || !data.resultAvailable) {
+      throw new Error("نتیجه چالش هنوز آماده نیست.");
+    }
+
+    const players = data.players || {};
+
+    const player1 = players.player1;
+    const player2 = players.player2;
+
+    if (!player1 || !player2) {
+      throw new Error("اطلاعات بازیکنان کامل نیست.");
+    }
+
+    const me =
+      data.myPlayer === "player1" ? player1 : player2;
+
+    const opponent =
+      data.myPlayer === "player1" ? player2 : player1;
+
+    renderPlayers(me, opponent);
+    renderStages(me, opponent);
+
+    loadingMessage.classList.add("hidden");
+    errorMessage.classList.add("hidden");
+    resultContent.classList.remove("hidden");
+
+  } catch (error) {
+    showError(error.message);
+    console.error("Load challenge result:", error);
+  }
+}
+
+// شروع صفحه
+function initializeResult(user) {
+  currentUser = user;
+
+  const params = new URLSearchParams(window.location.search);
+  challengeId = params.get("challengeId");
+
+  if (!challengeId) {
+    showError("شناسه چالش پیدا نشد.");
+    return;
+  }
+
+  loadResult();
+}
+
+// بررسی ورود کاربر
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    window.location.href = "./login.html";
+    return;
+  }
+
+  initializeResult(user);
+});
