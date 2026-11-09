@@ -42,7 +42,8 @@ function formatUser(doc) {
   return {
     id: doc.id,
     firstName: data.firstName || "",
-    lastName: data.lastName || "",
+    userId: data.userId || "",
+    gender: data.gender || "",
     age: data.age || null,
     myProfile: getProfile(data),
     profileDetails: getProfileDetails(data)
@@ -106,4 +107,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
