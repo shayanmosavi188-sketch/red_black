@@ -2,15 +2,80 @@
 import { auth } from "./firebase.js";
 import { signInWithCustomToken } from "firebase/auth";
 
+// عناصر فرم
 const form = document.getElementById("registrationForm");
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
 
+// مراحل
+const stepOne = document.getElementById("stepOne");
+const stepTwo = document.getElementById("stepTwo");
+
+const nextStepBtn = document.getElementById("nextStepBtn");
+const backStepBtn = document.getElementById("backStepBtn");
+
+const currentStep = document.getElementById("currentStep");
+const progressBar = document.getElementById("progressBar");
+
+// سن
+const ageInput = document.getElementById("age");
+const decreaseAge = document.getElementById("decreaseAge");
+const increaseAge = document.getElementById("increaseAge");
+
+// نمایش مرحله دوم
+function showStepTwo() {
+  if (!form.reportValidity()) return;
+
+  stepOne.classList.add("hidden");
+  stepTwo.classList.remove("hidden");
+
+  currentStep.textContent = "۲";
+  progressBar.style.width = "100%";
+
+  message.textContent = "";
+  message.className = "";
+}
+
+// بازگشت به مرحله اول
+function showStepOne() {
+  stepTwo.classList.add("hidden");
+  stepOne.classList.remove("hidden");
+
+  currentStep.textContent = "۱";
+  progressBar.style.width = "50%";
+
+  message.textContent = "";
+  message.className = "";
+}
+
+// دکمه ادامه
+nextStepBtn.addEventListener("click", showStepTwo);
+
+// دکمه بازگشت
+backStepBtn.addEventListener("click", showStepOne);
+
+// افزایش سن
+increaseAge.addEventListener("click", () => {
+  ageInput.value = Number(ageInput.value || 0) + 1;
+});
+
+// کاهش سن
+decreaseAge.addEventListener("click", () => {
+  const age = Number(ageInput.value || 0);
+
+  if (age > 1) {
+    ageInput.value = age - 1;
+  }
+});
+
+// ثبت‌نام
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   message.textContent = "";
   message.className = "";
+
+  if (!form.reportValidity()) return;
 
   submitBtn.disabled = true;
 
@@ -19,7 +84,7 @@ form.addEventListener("submit", async (event) => {
 
     const data = {
       firstName: formData.get("firstName").trim(),
-      lastName: formData.get("lastName").trim(),
+      userId: formData.get("userId").trim(),
       gender: formData.get("gender"),
       age: Number(formData.get("age")),
       phone: formData.get("phone").trim(),
