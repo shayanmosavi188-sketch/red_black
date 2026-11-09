@@ -1,98 +1,245 @@
 
+        
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090909">
+  <meta name="theme-color" content="#080808">
+
   <title>ثبت‌نام | Red Black</title>
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="center-page">
 
-  <main class="card">
-    <h1>ایجاد حساب کاربری</h1>
-    <p class="subtitle">برای شروع، اطلاعات خود را وارد کنید</p>
+  <main class="register-wrapper">
 
-    <form id="registrationForm">
+    <div class="register-card">
 
-      <label for="firstName">نام</label>
-      <input
-        id="firstName"
-        name="firstName"
-        type="text"
-        maxlength="60"
-        autocomplete="given-name"
-        required
-      >
+      <!-- هدر -->
+      <header class="register-header">
 
-      <label for="lastName">نام خانوادگی</label>
-      <input
-        id="lastName"
-        name="lastName"
-        type="text"
-        maxlength="60"
-        autocomplete="family-name"
-        required
-      >
+        <div class="brand">
+          RED <span>BLACK</span>
+        </div>
 
-      <label for="gender">جنسیت</label>
-      <select
-        id="gender"
-        name="gender"
-        required
-      >
-        <option value="">جنسیت خود را انتخاب کنید</option>
-        <option value="male">پسر</option>
-        <option value="female">دختر</option>
-      </select>
+        <div class="progress-info">
+          <span>مرحله <strong id="currentStep">۱</strong> از ۲</span>
+        </div>
 
-      <label for="age">سن</label>
-      <input
-        id="age"
-        name="age"
-        type="number"
-        min="1"
-        max="120"
-        required
-      >
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
 
-      <label for="phone">شماره تماس</label>
-      <input
-        id="phone"
-        name="phone"
-        type="tel"
-        maxlength="11"
-        autocomplete="tel"
-        placeholder="09123456789"
-        required
-      >
+      </header>
 
-      <label for="password">رمز عبور</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        minlength="8"
-        autocomplete="new-password"
-        required
-      >
+      <form id="registrationForm">
 
-      <button id="submitBtn" type="submit">
-        ثبت‌نام
-      </button>
+        <!-- مرحله اول -->
+        <section id="stepOne" class="register-step">
 
-      <p id="message" role="status" aria-live="polite"></p>
+          <div class="step-heading">
+            <span class="step-tag">YOUR IDENTITY</span>
 
-    </form>
+            <h1>پارتنرت چی باید صدات کنه؟</h1>
 
-    <p class="switch-page">
-      قبلاً حساب ساخته‌اید؟
-      <a href="login.html">وارد شوید</a>
-    </p>
+            <p>با همین اسم قراره شناخته بشی.</p>
+          </div>
+
+          <div class="form-group">
+
+            <label for="firstName">اسم یا لقب دلخواهت</label>
+
+            <input
+              id="firstName"
+              name="firstName"
+              type="text"
+              maxlength="60"
+              autocomplete="given-name"
+              placeholder="مثلاً آرش..."
+              required
+            >
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="userId">شناسه اختصاصی</label>
+
+            <div class="id-input-wrapper">
+
+              <span class="id-prefix">@</span>
+
+              <input
+                id="userId"
+                name="userId"
+                type="text"
+                maxlength="30"
+                placeholder="your_id"
+                autocomplete="username"
+                required
+              >
+
+            </div>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="age">چند سالته؟</label>
+
+            <div class="age-control">
+
+              <button
+                type="button"
+                id="decreaseAge"
+                aria-label="کاهش سن"
+              >−</button>
+
+              <input
+                id="age"
+                name="age"
+                type="number"
+                min="1"
+                max="120"
+                value="18"
+                required
+              >
+
+              <button
+                type="button"
+                id="increaseAge"
+                aria-label="افزایش سن"
+              >+</button>
+
+            </div>
+
+          </div>
+
+          <button id="nextStepBtn" type="button" class="main-button">
+            ادامه
+            <span>←</span>
+          </button>
+
+        </section>
+
+        <!-- مرحله دوم -->
+        <section id="stepTwo" class="register-step hidden">
+
+          <div class="step-heading">
+
+            <span class="step-tag">ALMOST THERE</span>
+
+            <h1>یه قدم مونده!</h1>
+
+            <p>اطلاعات حسابت رو تکمیل کن.</p>
+
+          </div>
+
+          <div class="form-group">
+
+            <label>جنسیت</label>
+
+            <div class="gender-options">
+
+              <label class="gender-option">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="male"
+                  required
+                >
+
+                <span class="gender-card">
+                  <span class="gender-icon">♂</span>
+                  <span>پسر</span>
+                </span>
+              </label>
+
+              <label class="gender-option">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="female"
+                  required
+                >
+
+                <span class="gender-card">
+                  <span class="gender-icon">♀</span>
+                  <span>دختر</span>
+                </span>
+              </label>
+
+            </div>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="phone">شماره موبایل</label>
+
+            <div class="phone-input-wrapper">
+
+              <span>+98</span>
+
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                maxlength="11"
+                autocomplete="tel"
+                placeholder="09123456789"
+                required
+              >
+
+            </div>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="password">رمز عبور</label>
+
+            <input
+              id="password"
+              name="password"
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="حداقل ۸ کاراکتر"
+              required
+            >
+
+          </div>
+
+          <button id="submitBtn" type="submit" class="main-button">
+            ساخت حساب کاربری
+            <span>✦</span>
+          </button>
+
+          <button id="backStepBtn" type="button" class="back-button">
+            بازگشت به مرحله قبل
+          </button>
+
+        </section>
+
+        <p id="message" role="status" aria-live="polite"></p>
+
+      </form>
+
+      <footer class="register-footer">
+        قبلاً حساب ساختی؟
+        <a href="login.html">وارد شو</a>
+      </footer>
+
+    </div>
 
   </main>
 
   <script type="module" src="./script.js"></script>
+
 </body>
 </html>
