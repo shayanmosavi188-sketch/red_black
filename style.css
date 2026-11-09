@@ -1,236 +1,468 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+
+/* تنظیمات عمومی */
 
 * {
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
 :root {
   --bg: #080808;
-  --card: #151515;
-  --input: #0c0c0c;
-  --red: #d7192d;
-  --red-light: #ff3045;
-  --text: #f5f5f5;
-  --muted: #999;
-  --border: #333;
-  --green: #57d68d;
+  --card: #101010;
+  --input: #151515;
+  --red: #ff174f;
+  --red-dark: #c90038;
+  --text: #ffffff;
+  --muted: #999999;
+  --border: #3b1722;
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 24px;
+  font-family: 'Vazirmatn', sans-serif;
   background: var(--bg);
   color: var(--text);
-  font-family: Tahoma, Arial, sans-serif;
+  min-height: 100vh;
 }
 
-body.center-page {
-  display: grid;
-  place-items: center;
+/* صفحه اصلی */
+
+.center-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 35px 16px;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 23, 79, 0.10),
+      transparent 55%
+    ),
+    #080808;
 }
 
-.card {
-  width: min(100%, 420px);
-  margin: auto;
-  padding: 32px 26px;
-  background: var(--card);
-  border: 1px solid #b51220;
-  border-radius: 18px;
+.register-wrapper {
+  width: 100%;
+  max-width: 480px;
+}
+
+.register-card {
+  width: 100%;
+  padding: 35px 30px;
+  background: rgba(15, 15, 15, 0.97);
+  border: 1px solid #481522;
+  border-radius: 24px;
   box-shadow:
-    0 0 24px rgba(220, 20, 40, 0.28),
-    0 14px 40px rgba(0, 0, 0, 0.6);
+    0 0 35px rgba(255, 23, 79, 0.08),
+    inset 0 0 25px rgba(255, 23, 79, 0.015);
 }
 
-h1 {
-  margin: 0;
-  color: var(--red-light);
+/* هدر */
+
+.register-header {
+  margin-bottom: 35px;
+}
+
+.brand {
   text-align: center;
-  font-size: 27px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 25px;
 }
 
-h2 {
-  color: var(--red-light);
+.brand span {
+  color: var(--red);
 }
 
-.subtitle {
-  margin: 10px 0 26px;
+.progress-info {
+  display: flex;
+  justify-content: flex-start;
   color: var(--muted);
-  text-align: center;
-  font-size: 14px;
+  font-size: 13px;
+  margin-bottom: 10px;
 }
 
-label {
+.progress-info strong {
+  color: var(--red);
+}
+
+.progress-track {
+  width: 100%;
+  height: 5px;
+  background: #292929;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, #c90038, #ff4775);
+  border-radius: 20px;
+  box-shadow: 0 0 12px rgba(255, 23, 79, 0.6);
+  transition: width 0.3s ease;
+}
+
+/* عنوان مرحله */
+
+.step-heading {
+  margin-bottom: 30px;
+}
+
+.step-tag {
+  display: inline-block;
+  color: var(--red);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.step-heading h1 {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.8;
+  margin-bottom: 5px;
+}
+
+.step-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 2;
+}
+
+/* گروه فیلدها */
+
+.form-group {
+  margin-bottom: 23px;
+}
+
+.form-group > label {
   display: block;
-  margin: 15px 0 7px;
-  color: #eee;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #eeeeee;
 }
 
-input,
-textarea {
+/* ورودی‌ها */
+
+.form-group input,
+.form-group select {
   width: 100%;
-  padding: 13px 12px;
-  border: 1px solid #393939;
-  border-radius: 9px;
-  outline: none;
+  height: 54px;
+  padding: 0 16px;
   background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
   color: white;
-  font-size: 16px;
   font-family: inherit;
+  font-size: 14px;
+  transition: 0.25s ease;
 }
 
-input:focus,
-textarea:focus {
-  border-color: var(--red-light);
-  box-shadow: 0 0 0 3px rgba(237, 38, 59, 0.13);
+.form-group input::placeholder {
+  color: #686868;
 }
 
-button {
-  width: 100%;
-  margin-top: 24px;
-  padding: 14px;
-  border: 0;
-  border-radius: 9px;
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 12px rgba(255, 23, 79, 0.16);
+}
+
+.form-group input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.form-group input[type="number"]::-webkit-inner-spin-button,
+.form-group input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* شناسه اختصاصی */
+
+.id-input-wrapper {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: 0.25s ease;
+}
+
+.id-input-wrapper:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 12px rgba(255, 23, 79, 0.16);
+}
+
+.id-prefix {
+  padding: 0 15px;
+  color: var(--red);
+  font-size: 19px;
+  font-weight: 700;
+  border-left: 1px solid #39202a;
+}
+
+.id-input-wrapper input {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  direction: ltr;
+  text-align: left;
+}
+
+/* انتخاب سن */
+
+.age-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.age-control input {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.age-control button {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border: 1px solid #682035;
+  border-radius: 12px;
+  background: #211016;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 25px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.age-control button:hover {
   background: var(--red);
   color: white;
-  font-size: 16px;
-  font-weight: bold;
+  box-shadow: 0 0 15px rgba(255, 23, 79, 0.3);
+}
+
+/* انتخاب جنسیت */
+
+.gender-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+
+.gender-option {
   cursor: pointer;
+}
+
+.gender-option input {
+  display: none;
+}
+
+.gender-card {
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  color: #dddddd;
+  font-size: 14px;
+  transition: 0.25s ease;
+}
+
+.gender-icon {
+  font-size: 25px;
+  color: #999999;
+}
+
+.gender-option input:checked + .gender-card {
+  border-color: var(--red);
+  background: rgba(255, 23, 79, 0.09);
+  color: white;
+  box-shadow: 0 0 15px rgba(255, 23, 79, 0.12);
+}
+
+.gender-option input:checked + .gender-card .gender-icon {
+  color: var(--red);
+}
+
+/* شماره موبایل */
+
+.phone-input-wrapper {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: 0.25s ease;
+}
+
+.phone-input-wrapper:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 12px rgba(255, 23, 79, 0.16);
+}
+
+.phone-input-wrapper span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+  direction: ltr;
+  border-left: 1px solid #39202a;
+}
+
+.phone-input-wrapper input {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  direction: ltr;
+  text-align: left;
+}
+
+/* دکمه اصلی */
+
+.main-button {
+  width: 100%;
+  height: 57px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+  border: none;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #d90040, #ff285d);
+  color: white;
   font-family: inherit;
-  transition: 0.2s;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 22px rgba(255, 23, 79, 0.22);
+  transition: 0.25s ease;
 }
 
-button:hover {
-  background: #f0273d;
+.main-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(255, 23, 79, 0.35);
 }
 
-button:disabled {
-  opacity: 0.65;
-  cursor: wait;
+.main-button:active {
+  transform: scale(0.98);
 }
 
-a {
-  color: var(--red-light);
+.main-button span {
+  font-size: 19px;
+}
+
+/* دکمه بازگشت */
+
+.back-button {
+  width: 100%;
+  height: 45px;
+  margin-top: 12px;
+  background: transparent;
+  border: 1px solid #39202a;
+  border-radius: 12px;
+  color: #aaaaaa;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.back-button:hover {
+  border-color: var(--red);
+  color: white;
+}
+
+/* پیام‌ها */
+
+#message {
+  min-height: 20px;
+  margin-top: 14px;
+  text-align: center;
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* فوتر */
+
+.register-footer {
+  margin-top: 27px;
+  padding-top: 20px;
+  border-top: 1px solid #292020;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.register-footer a {
+  color: var(--red);
   text-decoration: none;
+  font-weight: 700;
+  margin-right: 5px;
 }
 
-a:hover {
+.register-footer a:hover {
   text-decoration: underline;
 }
 
-.switch-page {
-  margin-top: 22px;
-  color: var(--muted);
-  text-align: center;
-  font-size: 14px;
+/* مخفی کردن مرحله غیرفعال */
+
+.hidden {
+  display: none !important;
 }
 
-#message {
-  min-height: 22px;
-  margin: 15px 0 0;
-  text-align: center;
-  font-size: 14px;
-}
-
-#message.success {
-  color: var(--green);
-}
-
-#message.error {
-  color: #ff6675;
-}
-
-/* صفحات کاربران و چت */
-
-.container {
-  width: min(100%, 800px);
-  margin: 30px auto;
-}
-
-.panel {
-  padding: 24px;
-  background: var(--card);
-  border: 1px solid #333;
-  border-radius: 14px;
-}
-
-.user-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.user-item {
-  padding: 16px;
-  background: #202020;
-  border: 1px solid #383838;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.user-item:hover {
-  border-color: var(--red);
-  background: #291316;
-}
-
-.chat-box {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 55vh;
-  min-height: 300px;
-  overflow-y: auto;
-  padding: 16px;
-  background: #0d0d0d;
-  border: 1px solid #333;
-  border-radius: 12px;
-}
-
-.message {
-  max-width: 80%;
-  padding: 11px 14px;
-  border-radius: 12px;
-  overflow-wrap: anywhere;
-}
-
-.message.sent {
-  align-self: flex-start;
-  background: #65101b;
-}
-
-.message.received {
-  align-self: flex-end;
-  background: #252525;
-}
-
-.chat-form {
-  display: flex;
-  gap: 10px;
-  margin-top: 15px;
-}
-
-.chat-form input {
-  flex: 1;
-  min-width: 0;
-}
-
-.chat-form button {
-  width: 90px;
-  margin-top: 0;
-}
+/* موبایل */
 
 @media (max-width: 480px) {
-  body {
-    padding: 15px;
+
+  .center-page {
+    align-items: flex-start;
+    padding: 20px 12px;
   }
 
-  .card {
-    padding: 26px 20px;
+  .register-card {
+    padding: 27px 20px;
+    border-radius: 20px;
   }
 
-  .container {
-    margin: 10px auto;
+  .brand {
+    font-size: 22px;
   }
-}
+
+  .step-heading h1 {
+    font-size: 20px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .main-button {
+    height: 54px;
+  }
+
+  }
