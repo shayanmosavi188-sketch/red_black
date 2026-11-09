@@ -1,4 +1,5 @@
 
+      
 import { auth } from "./firebase.js";
 import {
   onAuthStateChanged,
@@ -52,41 +53,63 @@ onAuthStateChanged(auth, async (currentUser) => {
       const item = document.createElement("div");
       item.className = "user-item";
 
+      // نام یا لقب کاربر
       const name = document.createElement("span");
-      name.textContent = `${user.firstName} ${user.lastName}`;
+      name.className = "user-name";
+      name.textContent = user.firstName || "کاربر";
 
+      // شناسه اختصاصی
+      const userId = document.createElement("span");
+      userId.className = "user-id";
+      userId.textContent = user.userId ? `@${user.userId}` : "";
+
+      // سن
       const age = document.createElement("span");
+      age.className = "user-age";
       age.textContent = user.age ? `${user.age} سال` : "";
 
-      const typeTitle = document.createElement("h4");
-      typeTitle.textContent = "❤️ سلیقه من";
+      // اطلاعات پروفایل
+      const profileTitle = document.createElement("h4");
+      profileTitle.textContent = "پروفایل شخصیتی";
 
-      const typeContent = document.createElement("p");
-      typeContent.textContent =
-        user.myType?.length
-          ? user.myType.join("، ")
-          : "هنوز سلیقه‌اش رو ثبت نکرده.";
+      const profileContent = document.createElement("p");
 
-      const redFlagsTitle = document.createElement("h4");
-      redFlagsTitle.textContent = "🚩 خط قرمزهای من";
+      const profileParts = [
+        ...(user.myProfile?.personality || []),
+        ...(user.myProfile?.style || []),
+        ...(user.myProfile?.interests || [])
+      ];
 
-      const redFlagsContent = document.createElement("p");
-      redFlagsContent.textContent =
-        user.myRedFlags?.length
-          ? user.myRedFlags.join("، ")
-          : "هنوز خط قرمزی ثبت نکرده.";
+      profileContent.textContent = profileParts.length
+        ? profileParts.join("، ")
+        : "هنوز پروفایلش رو تکمیل نکرده.";
+
+      // جزئیات پاسخ‌ها
+      const detailsTitle = document.createElement("h4");
+      detailsTitle.textContent = "ویژگی‌های انتخاب‌شده";
+
+      const detailsContent = document.createElement("p");
+
+      detailsContent.textContent = user.profileDetails?.length
+        ? user.profileDetails.map(item => item.label).join("، ")
+        : "اطلاعاتی ثبت نشده.";
 
       const profileInfo = document.createElement("div");
       profileInfo.className = "user-preferences";
 
       profileInfo.append(
-        typeTitle,
-        typeContent,
-        redFlagsTitle,
-        redFlagsContent
+        profileTitle,
+        profileContent,
+        detailsTitle,
+        detailsContent
       );
 
-      item.append(name, age, profileInfo);
+      item.append(
+        name,
+        userId,
+        age,
+        profileInfo
+      );
 
       item.addEventListener("click", () => {
         sessionStorage.setItem("selectedUser", JSON.stringify(user));
