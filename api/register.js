@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   try {
     const {
       firstName,
-      lastName,
+      userId,
       gender,
       age,
       phone,
@@ -44,20 +44,27 @@ export default async function handler(req, res) {
     } = req.body || {};
 
     const normalizedPhone = normalizePhone(phone);
+    const normalizedUserId = String(userId || "")
+      .trim()
+      .toLowerCase();
+
     const parsedAge = Number(age);
 
     if (
       typeof firstName !== "string" ||
       !firstName.trim() ||
       firstName.trim().length > 60 ||
-      typeof lastName !== "string" ||
-      !lastName.trim() ||
-      lastName.trim().length > 60 ||
+
+      !/^[a-zA-Z0-9_]{3,20}$/.test(normalizedUserId) ||
+
       !["male", "female"].includes(gender) ||
+
       !normalizedPhone ||
+
       !Number.isInteger(parsedAge) ||
       parsedAge < 1 ||
       parsedAge > 120 ||
+
       typeof password !== "string" ||
       password.length < 8 ||
       password.length > 128
@@ -72,9 +79,13 @@ export default async function handler(req, res) {
       .collection("phoneCredentials")
       .doc(normalizedPhone);
 
-    const existing = await credentialRef.get();
+    const userIdRef = adminDb
+      .collection("userIds")
+      .doc(normalizedUserId);
 
-    if (existing.exists) {
+    const existingPhone = await credentialRef.get();
+
+    if (existingPhone.exists) {
       return res.status(409).json({
         success: false,
         message: "این شماره قبلاً ثبت شده است."
@@ -82,7 +93,7 @@ export default async function handler(req, res) {
     }
 
     const user = await adminAuth.createUser({
-      displayName: `${firstName.trim()} ${lastName.trim()}`
+      displayName: firstName.trim()
     });
 
     createdUid = user.uid;
@@ -91,9 +102,14 @@ export default async function handler(req, res) {
 
     await adminDb.runTransaction(async (transaction) => {
       const credential = await transaction.get(credentialRef);
+      const existingUserId = await transaction.get(userIdRef);
 
       if (credential.exists) {
         throw new Error("PHONE_ALREADY_REGISTERED");
+      }
+
+      if (existingUserId.exists) {
+        throw new Error("USER_ID_ALREADY_EXISTS");
       }
 
       transaction.set(credentialRef, {
@@ -103,11 +119,16 @@ export default async function handler(req, res) {
         createdAt: FieldValue.serverTimestamp()
       });
 
+      transaction.set(userIdRef, {
+        uid: user.uid,
+        createdAt: FieldValue.serverTimestamp()
+      });
+
       transaction.set(
         adminDb.collection("users").doc(user.uid),
         {
           firstName: firstName.trim(),
-          lastName: lastName.trim(),
+          userId: normalizedUserId,
           gender,
           age: parsedAge,
           createdAt: FieldValue.serverTimestamp()
@@ -136,6 +157,13 @@ export default async function handler(req, res) {
       return res.status(409).json({
         success: false,
         message: "این شماره قبلاً ثبت شده است."
+      });
+    }
+
+    if (error.message === "USER_ID_ALREADY_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: "این شناسه قبلاً انتخاب شده است."
       });
     }
 
