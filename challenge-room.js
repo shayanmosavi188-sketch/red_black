@@ -1,4 +1,3 @@
-
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -94,7 +93,85 @@ const stages = [
 const DECISION_QUESTION =
   "حالا که این مرحله رو پشت سر گذاشتی، دوست داری مرحله بعدی شناخت رو با این شخص ادامه بدی؟";
 
+// =====================================
+// سیستم پیام‌های واکنشی
+// =====================================
+
+let popupTimeout = null;
+
+const popupOverlay = document.createElement("div");
+popupOverlay.className = "quiz-popup-overlay";
+popupOverlay.setAttribute("aria-hidden", "true");
+
+popupOverlay.innerHTML = `
+  <div class="quiz-popup">
+    <div class="quiz-popup-emoji"></div>
+    <h2 class="quiz-popup-title"></h2>
+    <p class="quiz-popup-message"></p>
+  </div>
+`;
+
+document.body.appendChild(popupOverlay);
+
+function showChallengePopup(emoji, title, message) {
+  const emojiElement = popupOverlay.querySelector(".quiz-popup-emoji");
+  const titleElement = popupOverlay.querySelector(".quiz-popup-title");
+  const messageElement = popupOverlay.querySelector(".quiz-popup-message");
+
+  emojiElement.textContent = emoji;
+  titleElement.textContent = title;
+  messageElement.textContent = message;
+
+  clearTimeout(popupTimeout);
+
+  popupOverlay.classList.remove("show");
+
+  void popupOverlay.offsetWidth;
+
+  popupOverlay.classList.add("show");
+  popupOverlay.setAttribute("aria-hidden", "false");
+
+  popupTimeout = setTimeout(() => {
+    popupOverlay.classList.remove("show");
+    popupOverlay.setAttribute("aria-hidden", "true");
+  }, 2000);
+}
+
+function getAnswerReaction(index) {
+  const reactions = [
+    [
+      "🤔",
+      "جالبه!",
+      "این واکنش می‌تونه چیزهای زیادی درباره طرز فکرت بگه."
+    ],
+    [
+      "💬",
+      "اهل گفت‌وگویی!",
+      "به نظر می‌رسه قبل از قضاوت، دوست داری حرف بزنی."
+    ],
+    [
+      "🧠",
+      "منطقیه!",
+      "همیشه همه‌چیز به شرایط بستگی داره."
+    ],
+    [
+      "✍️",
+      "جواب اختصاصی!",
+      "منتظریم نظر واقعی خودت رو بخونیم."
+    ]
+  ];
+
+  return reactions[index] || [
+    "✨",
+    "انتخاب ثبت شد!",
+    "بریم ببینیم انتخاب بعدیت چیه."
+  ];
+}
+
+// =====================================
 // ارتباط با API
+// =====================================
+
 async function apiRequest(url, options = {}) {
   const token = await currentUser.getIdToken();
 
@@ -266,6 +343,14 @@ function renderNormalQuestion(question) {
     button.addEventListener("click", () => {
       selectedAnswer = String(index);
 
+      const reaction = getAnswerReaction(index);
+
+      showChallengePopup(
+        reaction[0],
+        reaction[1],
+        reaction[2]
+      );
+
       answerOptions.querySelectorAll("button")
         .forEach(item => item.classList.remove("selected"));
 
@@ -314,6 +399,20 @@ function renderDecisionQuestion() {
 
     button.addEventListener("click", () => {
       decisionAnswer = item.value;
+
+      if (item.value === "yes") {
+        showChallengePopup(
+          "🔥",
+          "ادامه می‌دیم!",
+          "مرحله بعدی منتظر شماست."
+        );
+      } else {
+        showChallengePopup(
+          "🤝",
+          "تصمیمت محترمه!",
+          "شناخت خوب با احترام به انتخاب‌ها شروع می‌شه."
+        );
+      }
 
       answerOptions.querySelectorAll("button")
         .forEach(option => option.classList.remove("selected"));
@@ -576,4 +675,6 @@ onAuthStateChanged(auth, async user => {
 // پاک‌سازی هنگام خروج
 window.addEventListener("beforeunload", () => {
   if (polling) clearInterval(polling);
+  clearTimeout(popupTimeout);
 });
+
