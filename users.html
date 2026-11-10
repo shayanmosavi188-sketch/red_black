@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -13,7 +14,7 @@
     <section class="panel">
 
       <h1>کاربران</h1>
-      <p class="subtitle">برای شروع گفت‌وگو، یک کاربر را انتخاب کنید</p>
+      <p class="subtitle">افراد پیشنهادی و درخواست‌های ارتباط</p>
 
       <button id="preferencesBtn" type="button">
         ❤️ آزمون سلیقه و خط قرمزها
@@ -26,9 +27,23 @@
         👀 کاربران هم‌سلیقه
       </button>
 
-      <div id="userList" class="user-list">
-        <p id="loadingMessage">در حال دریافت کاربران...</p>
-      </div>
+      <!-- درخواست‌های دریافتی -->
+      <section class="requests-section">
+        <h2>درخواست‌های دریافتی</h2>
+
+        <div id="requestList">
+          <p id="requestLoading">در حال دریافت درخواست‌ها...</p>
+        </div>
+      </section>
+
+      <!-- کاربران پیشنهادی -->
+      <section class="suggestions-section">
+        <h2>پیشنهاد کاربران</h2>
+
+        <div id="userList" class="user-list">
+          <p id="loadingMessage">در حال دریافت کاربران...</p>
+        </div>
+      </section>
 
       <p id="message" role="status" aria-live="polite"></p>
 
@@ -42,6 +57,5 @@
   <script type="module" src="./users.js"></script>
 </body>
 </html>
-
 
 
