@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -20,8 +21,78 @@ const stagesContainer = document.getElementById("stagesContainer");
 // وضعیت
 let currentUser = null;
 let challengeId = null;
+let popupTimeout = null;
 
-// سؤال‌های چهار مرحله؛ دقیقاً مطابق challenge-room.js
+// ساخت پاپ‌آپ
+const popupOverlay = document.createElement("div");
+popupOverlay.className = "quiz-popup-overlay";
+popupOverlay.setAttribute("aria-hidden", "true");
+
+popupOverlay.innerHTML = `
+  <div class="quiz-popup">
+    <div class="quiz-popup-emoji"></div>
+    <h2 class="quiz-popup-title"></h2>
+    <p class="quiz-popup-message"></p>
+  </div>
+`;
+
+document.body.appendChild(popupOverlay);
+
+// نمایش پاپ‌آپ
+function showResultPopup(emoji, title, message) {
+  const emojiElement = popupOverlay.querySelector(".quiz-popup-emoji");
+  const titleElement = popupOverlay.querySelector(".quiz-popup-title");
+  const messageElement = popupOverlay.querySelector(".quiz-popup-message");
+
+  emojiElement.textContent = emoji;
+  titleElement.textContent = title;
+  messageElement.textContent = message;
+
+  clearTimeout(popupTimeout);
+
+  popupOverlay.classList.add("show");
+  popupOverlay.setAttribute("aria-hidden", "false");
+
+  popupTimeout = setTimeout(() => {
+    popupOverlay.classList.remove("show");
+    popupOverlay.setAttribute("aria-hidden", "true");
+  }, 2500);
+}
+
+// پیام متناسب با وضعیت دو بازیکن
+function getResultReaction(me, opponent) {
+  if (me.completed && opponent.completed) {
+    return {
+      emoji: "🏆",
+      title: "هر دو تا آخرش رفتید!",
+      message: "حالا وقتشه جواب‌هاتون رو کنار هم بررسی کنید."
+    };
+  }
+
+  if (me.stopped && opponent.stopped) {
+    return {
+      emoji: "🤝",
+      title: "هر دو تصمیم گرفتید!",
+      message: "تصمیم و مرزهای هر دو نفر قابل احترامه."
+    };
+  }
+
+  if (me.completed || opponent.completed) {
+    return {
+      emoji: "🔍",
+      title: "مسیر متفاوت بود!",
+      message: "ببینید هر کدوم در کدوم مرحله تصمیم گرفتید."
+    };
+  }
+
+  return {
+    emoji: "📊",
+    title: "نتیجه آماده‌ست!",
+    message: "پاسخ‌ها رو کنار هم بررسی کنید و تفاوت دیدگاه‌هاتون رو بشناسید."
+  };
+}
+
+// سؤال‌های چهار مرحله
 const stages = [
   {
     title: "شروع آشنایی",
@@ -179,11 +250,8 @@ function createQuestionItem({
   const answersGrid = document.createElement("div");
   answersGrid.className = "answers-grid";
 
-  const meAnswer = me.answers?.[String(
-    decision
-      ? questionNumber
-      : questionNumber
-  )]?.answer;
+  const meAnswer =
+    me.answers?.[String(questionNumber)]?.answer;
 
   const opponentAnswer =
     opponent.answers?.[String(questionNumber)]?.answer;
@@ -286,6 +354,17 @@ async function loadResult() {
     errorMessage.classList.add("hidden");
     resultContent.classList.remove("hidden");
 
+    // نمایش پیام واکنشی نتیجه
+    const reaction = getResultReaction(me, opponent);
+
+    setTimeout(() => {
+      showResultPopup(
+        reaction.emoji,
+        reaction.title,
+        reaction.message
+      );
+    }, 400);
+
   } catch (error) {
     showError(error.message);
     console.error("Load challenge result:", error);
@@ -316,3 +395,9 @@ onAuthStateChanged(auth, user => {
 
   initializeResult(user);
 });
+
+// پاک‌سازی تایمر هنگام خروج
+window.addEventListener("beforeunload", () => {
+  clearTimeout(popupTimeout);
+});
+
