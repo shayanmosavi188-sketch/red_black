@@ -2,22 +2,36 @@
 import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
 
 function getProfileDetails(data) {
-  return Array.isArray(data.profileDetails)
-    ? data.profileDetails
-        .filter(item =>
-          item &&
-          typeof item.category === "string" &&
-          Number.isInteger(item.featureId) &&
-          typeof item.label === "string"
-        )
-        .map(item => ({
-          questionId: item.questionId,
-          optionId: item.optionId,
-          category: item.category,
-          featureId: item.featureId,
-          label: item.label
-        }))
+  const preferences = data.preferenceDetails || {};
+
+  const type = Array.isArray(preferences.type)
+    ? preferences.type
     : [];
+
+  const redFlags = Array.isArray(preferences.redFlags)
+    ? preferences.redFlags
+    : [];
+
+  return [
+    ...type.map(item => ({
+      questionId: item.questionId,
+      optionId: item.optionId,
+      category: "type",
+      code: item.code || null,
+      label: item.label
+    })),
+
+    ...redFlags.map(item => ({
+      questionId: item.questionId,
+      optionId: item.optionId,
+      category: "redFlag",
+      code: item.code || null,
+      label: item.label
+    }))
+  ].filter(item =>
+    typeof item.label === "string" &&
+    item.label.length > 0
+  );
 }
 
 function getProfile(data) {
@@ -27,9 +41,11 @@ function getProfile(data) {
     personality: Array.isArray(profile.personality)
       ? profile.personality
       : [],
+
     style: Array.isArray(profile.style)
       ? profile.style
       : [],
+
     interests: Array.isArray(profile.interests)
       ? profile.interests
       : []
@@ -71,7 +87,9 @@ export default async function handler(req, res) {
     const idToken = authorization.slice(7);
     const decodedToken = await adminAuth.verifyIdToken(idToken);
 
-    const snapshot = await adminDb.collection("users").get();
+    const snapshot = await adminDb
+      .collection("users")
+      .get();
 
     const currentDoc = snapshot.docs.find(
       doc => doc.id === decodedToken.uid
@@ -101,9 +119,10 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("Users API error:", error);
 
-    return res.status(401).json({
+    return res.status(500).json({
       success: false,
       message: "دریافت فهرست کاربران انجام نشد."
     });
   }
 }
+
