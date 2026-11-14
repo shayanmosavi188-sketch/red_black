@@ -42,13 +42,14 @@ const incomingChallengesList = document.getElementById(
 let profiles = [];
 let currentIndex = 0;
 let currentUser = null;
+let rankingWeights = {};
+let maxPositiveScore = 0;
+let actionInProgress = false;
 
-// دسته‌بندی ویژگی‌ها
-const categories = [
-  { key: "personality", title: "شخصیت" },
-  { key: "style", title: "استایل" },
-  { key: "interests", title: "علایق" }
-];
+const ALL_FEATURE_CODES = Array.from(
+  { length: 54 },
+  (_, index) => `T${String(index + 1).padStart(2, "0")}`
+);
 
 // نمایش پیام دعوت‌ها
 function showChallengeStatus(text, type = "") {
@@ -59,8 +60,8 @@ function showChallengeStatus(text, type = "") {
     `challenge-status-message ${type}`;
 }
 
-// تبدیل جزئیات به نقشه کدها
-function createFeatureMap(details) {
+// استخراج ویژگی‌های معتبر پروفایل
+function createFeatureMap(details = []) {
   const map = new Map();
 
   if (!Array.isArray(details)) return map;
@@ -68,18 +69,16 @@ function createFeatureMap(details) {
   details.forEach(item => {
     if (
       !item ||
-      !Number.isInteger(item.featureId) ||
-      !categories.some(category => category.key === item.category)
+      item.category !== "type" ||
+      typeof item.code !== "string" ||
+      !ALL_FEATURE_CODES.includes(item.code)
     ) {
       return;
     }
 
-    const key = `${item.category}:${item.featureId}`;
-
-    if (!map.has(key)) {
-      map.set(key, {
-        category: item.category,
-        featureId: item.featureId,
+    if (!map.has(item.code)) {
+      map.set(item.code, {
+        code: item.code,
         label: item.label || "ویژگی ثبت‌شده"
       });
     }
@@ -88,7 +87,15 @@ function createFeatureMap(details) {
   return map;
 }
 
-// مقایسه ویژگی‌ها
+// استخراج ویژگی‌های مشترک
+function getSharedFeatures(myDetails, otherDetails) {
+  const mine = createFeatureMap(myDetails);
+  const theirs = createFeatureMap(otherDetails);
+
+  return [...mine.keys()].filter(code => theirs.has(code));
+}
+
+// محاسبه امتیاز وزنی
 function calculateSimilarity(myDetails, otherDetails) {
   const mine = createFeatureMap(myDetails);
   const theirs = createFeatureMap(otherDetails);
@@ -96,73 +103,58 @@ function calculateSimilarity(myDetails, otherDetails) {
   const common = [];
   const different = [];
 
-  let total = 0;
-  let matched = 0;
+  const sharedCodes = [...mine.keys()].filter(
+    code => theirs.has(code)
+  );
 
-  categories.forEach(category => {
-    const myCategory = [...mine.values()].filter(
-      item => item.category === category.key
-    );
+  let score = 0;
 
-    const otherCategory = [...theirs.values()].filter(
-      item => item.category === category.key
-    );
+  sharedCodes.forEach(code => {
+    const feature = mine.get(code);
 
-    const myCodes = new Set(
-      myCategory.map(item => item.featureId)
-    );
+    score += Number(rankingWeights[code] || 0);
 
-    const otherCodes = new Set(
-      otherCategory.map(item => item.featureId)
-    );
-
-    const allCodes = new Set([
-      ...myCodes,
-      ...otherCodes
-    ]);
-
-    const sharedCodes = [...myCodes].filter(
-      code => otherCodes.has(code)
-    );
-
-    total += allCodes.size;
-    matched += sharedCodes.length;
-
-    sharedCodes.forEach(code => {
-      const feature = myCategory.find(
-        item => item.featureId === code
-      );
-
-      common.push({
-        category: category.title,
-        label: feature?.label || "ویژگی مشترک"
-      });
+    common.push({
+      category: "ویژگی مشترک",
+      label: feature?.label || code,
+      code
     });
-
-    myCategory
-      .filter(item => !otherCodes.has(item.featureId))
-      .forEach(item => {
-        different.push({
-          category: category.title,
-          label: item.label
-        });
-      });
-
-    otherCategory
-      .filter(item => !myCodes.has(item.featureId))
-      .forEach(item => {
-        different.push({
-          category: category.title,
-          label: item.label
-        });
-      });
   });
 
-  const percentage = total
-    ? Math.round((matched / total) * 100)
-    : 0;
+  mine.forEach((item, code) => {
+    if (!theirs.has(code)) {
+      different.push({
+        category: "ویژگی‌های تو",
+        label: item.label
+      });
+    }
+  });
 
-  return { percentage, common, different };
+  theirs.forEach((item, code) => {
+    if (!mine.has(code)) {
+      different.push({
+        category: "ویژگی‌های کاربر",
+        label: item.label
+      });
+    }
+  });
+
+  return {
+    score,
+    common,
+    different,
+    percentage: 0
+  };
+}
+
+// محاسبه نوار امتیاز نسبی
+function calculateDisplayPercentage(score) {
+  if (maxPositiveScore <= 0) return 0;
+
+  return Math.max(
+    0,
+    Math.min(100, Math.round((score / maxPositiveScore) * 100))
+  );
 }
 
 // نمایش ویژگی‌ها
@@ -197,19 +189,23 @@ function createDescription(user, result) {
   const name = user.firstName || "این کاربر";
   const count = result.common.length;
 
-  if (count >= 8) {
-    return `خب! 😎 تو و ${name} کلی ویژگی مشترک دارید. از شخصیت گرفته تا علایق؛ کلی موضوع مشترک برای گفتگو پیدا می‌شه!`;
+  if (result.score > 0 && count >= 8) {
+    return `خب! 😎 تو و ${name} ویژگی‌های مشترک ارزشمندی دارید. امتیاز وزنی این پروفایل هم بالاست!`;
   }
 
-  if (count >= 4) {
-    return `${name} چند ویژگی جالب مشترک با تو داره! 👀 شاید سلیقه‌هاتون در بعضی زمینه‌ها خیلی به هم نزدیک باشه.`;
+  if (result.score > 0 && count >= 4) {
+    return `${name} چند ویژگی مشترک با وزن مثبت با تو داره! 👀`;
+  }
+
+  if (result.score < 0) {
+    return `بر اساس تجربه ثبت‌شده کاربران، ویژگی‌های مشترک این پروفایل فعلاً امتیاز منفی دارن.`;
   }
 
   if (count > 0) {
-    return `تو و ${name} چند نقطه مشترک دارید. تفاوت‌ها هم می‌تونن فرصت آشنایی با علایق جدید باشن! ✨`;
+    return `تو و ${name} چند ویژگی مشترک دارید؛ اما وزن فعلی اون‌ها صفره. ✨`;
   }
 
-  return `فعلاً ویژگی مشترک ثبت‌شده‌ای پیدا نکردیم؛ اما همیشه می‌شه از سلیقه‌های متفاوت چیزهای تازه یاد گرفت!`;
+  return `فعلاً ویژگی مشترکی پیدا نکردیم؛ شاید تفاوت سلیقه‌هاتون جالب باشه!`;
 }
 
 // نمایش کارت کاربر
@@ -224,7 +220,7 @@ function showProfile(index) {
   profileContainer.hidden = false;
 
   userName.textContent =
-    `${user.firstName} ${user.lastName}`.trim() || "کاربر";
+    `${user.firstName || ""} ${user.lastName || ""}`.trim() || "کاربر";
 
   userAge.textContent =
     user.age ? `${user.age} ساله` : "";
@@ -233,10 +229,10 @@ function showProfile(index) {
     user.firstName?.charAt(0) || "?";
 
   similarityPercent.textContent =
-    `${result.percentage}٪`;
+    `${result.score} امتیاز`;
 
   similarityBar.style.width =
-    `${result.percentage}%`;
+    `${calculateDisplayPercentage(result.score)}%`;
 
   commonCount.textContent =
     `${result.common.length} ویژگی مشترک پیدا کردیم! 🎉`;
@@ -265,6 +261,35 @@ function showProfile(index) {
       : "نفر بعدی رو ببینم 😎";
 }
 
+// دریافت جدول وزن‌ها
+async function loadRankingWeights(token) {
+  const response = await fetch("/api/matching/ranking", {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "دریافت جدول رتبه‌بندی ناموفق بود."
+    );
+  }
+
+  const weights = result.weights || {};
+
+  rankingWeights = {};
+
+  ALL_FEATURE_CODES.forEach(code => {
+    const value = Number(weights[code] || 0);
+
+    rankingWeights[code] = Number.isFinite(value)
+      ? value
+      : 0;
+  });
+}
+
 // دریافت کاربران
 async function loadProfiles(user) {
   try {
@@ -273,15 +298,19 @@ async function loadProfiles(user) {
 
     const token = await user.getIdToken();
 
-    const response = await fetch("/api/users", {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
+    // دریافت جدول رتبه‌بندی و کاربران
+    const [usersResponse] = await Promise.all([
+      fetch("/api/users", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }),
+      loadRankingWeights(token)
+    ]);
 
-    const result = await response.json();
+    const result = await usersResponse.json();
 
-    if (!response.ok || !result.success) {
+    if (!usersResponse.ok || !result.success) {
       throw new Error(
         result.message || "دریافت اطلاعات ناموفق بود."
       );
@@ -291,7 +320,9 @@ async function loadProfiles(user) {
       ? result.myProfileDetails
       : [];
 
-    if (!myDetails.some(item => Number.isInteger(item.featureId))) {
+    const myFeatures = createFeatureMap(myDetails);
+
+    if (!myFeatures.size) {
       loadingMessage.textContent = "";
 
       message.textContent =
@@ -302,22 +333,27 @@ async function loadProfiles(user) {
     }
 
     profiles = (result.users || [])
-      .filter(person =>
-        Array.isArray(person.profileDetails) &&
-        person.profileDetails.some(
-          item => Number.isInteger(item.featureId)
-        )
-      )
+      .filter(person => {
+        const details = createFeatureMap(person.profileDetails);
+        return details.size > 0;
+      })
       .map(person => ({
         ...person,
         similarity: calculateSimilarity(
           myDetails,
           person.profileDetails
         )
-      }))
-      .sort((a, b) =>
-        b.similarity.percentage - a.similarity.percentage
-      );
+      }));
+
+    // مرتب‌سازی بر اساس مجموع وزن ویژگی‌های مشترک
+    profiles.sort((a, b) =>
+      b.similarity.score - a.similarity.score
+    );
+
+    maxPositiveScore = Math.max(
+      0,
+      ...profiles.map(person => person.similarity.score)
+    );
 
     loadingMessage.textContent = "";
 
@@ -349,6 +385,161 @@ async function loadProfiles(user) {
       error.message || "یه مشکلی پیش اومده! 😅";
 
     message.className = "message error";
+  }
+}
+
+// ثبت رویداد قبول یا رد پروفایل
+async function submitMatchingEvent(targetId, decision) {
+  if (!currentUser) {
+    throw new Error("ابتدا وارد حساب کاربری شو.");
+  }
+
+  if (!targetId) {
+    throw new Error("شناسه کاربر پیدا نشد.");
+  }
+
+  const token = await currentUser.getIdToken();
+
+  const response = await fetch("/api/matching/event", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      targetId,
+      decision
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "ثبت رویداد ناموفق بود."
+    );
+  }
+
+  return result;
+}
+
+// مدیریت وضعیت دکمه‌ها
+function setActionButtonsDisabled(disabled) {
+  nextButton.disabled = disabled;
+  chatButton.disabled = disabled;
+  challengeButton.disabled = disabled;
+}
+
+// نمایش خطای عملیات
+function showActionError(error) {
+  console.error("Matching action error:", error);
+
+  message.textContent =
+    error.message || "ثبت عملیات با مشکل مواجه شد.";
+
+  message.className = "message error";
+}
+
+// نفر بعدی
+async function handleNextProfile() {
+  if (!profiles.length || actionInProgress) return;
+
+  const selectedUser = profiles[currentIndex];
+  const targetId = selectedUser.id;
+
+  actionInProgress = true;
+  setActionButtonsDisabled(true);
+
+  try {
+    // رد پروفایل
+    await submitMatchingEvent(targetId, "reject");
+
+    const nextIndex =
+      currentIndex >= profiles.length - 1
+        ? 0
+        : currentIndex + 1;
+
+    message.textContent = "";
+    showProfile(nextIndex);
+
+  } catch (error) {
+    showActionError(error);
+
+  } finally {
+    actionInProgress = false;
+    setActionButtonsDisabled(false);
+  }
+}
+
+// شروع گفتگو
+async function handleChat() {
+  if (!profiles.length || actionInProgress) return;
+
+  const selectedUser = profiles[currentIndex];
+
+  actionInProgress = true;
+  setActionButtonsDisabled(true);
+
+  try {
+    // انتخاب مثبت پروفایل
+    await submitMatchingEvent(selectedUser.id, "accept");
+
+    sessionStorage.setItem(
+      "selectedUser",
+      JSON.stringify(selectedUser)
+    );
+
+    window.location.href = "chat.html";
+
+  } catch (error) {
+    showActionError(error);
+
+  } finally {
+    actionInProgress = false;
+    setActionButtonsDisabled(false);
+  }
+}
+
+// دعوت به چالش
+async function handleChallenge() {
+  if (!profiles.length || actionInProgress) return;
+
+  const selectedUser = profiles[currentIndex];
+
+  const opponentUid = selectedUser.id;
+
+  if (!opponentUid) {
+    message.textContent =
+      "شناسه این کاربر پیدا نشد! دوباره صفحه رو بارگذاری کن.";
+
+    return;
+  }
+
+  actionInProgress = true;
+  setActionButtonsDisabled(true);
+
+  try {
+    // انتخاب مثبت پروفایل
+    await submitMatchingEvent(opponentUid, "accept");
+
+    sessionStorage.setItem(
+      "challengeOpponent",
+      JSON.stringify({
+        uid: opponentUid,
+        firstName: selectedUser.firstName || "",
+        lastName: selectedUser.lastName || "",
+        age: selectedUser.age || null
+      })
+    );
+
+    window.location.href = "challenge.html";
+
+  } catch (error) {
+    showActionError(error);
+
+  } finally {
+    actionInProgress = false;
+    setActionButtonsDisabled(false);
   }
 }
 
@@ -511,7 +702,6 @@ async function respondToChallenge(
         })
       );
 
-      // ورود مستقیم به اتاق چالش
       window.location.href = "challenge-room.html";
       return;
     }
@@ -536,59 +726,10 @@ async function respondToChallenge(
   }
 }
 
-// نفر بعدی
-nextButton.addEventListener("click", () => {
-  if (!profiles.length) return;
-
-  const nextIndex =
-    currentIndex >= profiles.length - 1
-      ? 0
-      : currentIndex + 1;
-
-  showProfile(nextIndex);
-});
-
-// شروع گفتگو
-chatButton.addEventListener("click", () => {
-  if (!profiles.length) return;
-
-  const selectedUser = profiles[currentIndex];
-
-  sessionStorage.setItem(
-    "selectedUser",
-    JSON.stringify(selectedUser)
-  );
-
-  window.location.href = "chat.html";
-});
-
-// دعوت به چالش
-challengeButton.addEventListener("click", () => {
-  if (!profiles.length) return;
-
-  const selectedUser = profiles[currentIndex];
-
-  const opponentUid = selectedUser.uid || selectedUser.id;
-
-  if (!opponentUid) {
-    message.textContent =
-      "شناسه این کاربر پیدا نشد! دوباره صفحه رو بارگذاری کن.";
-
-    return;
-  }
-
-  sessionStorage.setItem(
-    "challengeOpponent",
-    JSON.stringify({
-      uid: opponentUid,
-      firstName: selectedUser.firstName || "",
-      lastName: selectedUser.lastName || "",
-      age: selectedUser.age || null
-    })
-  );
-
-  window.location.href = "challenge.html";
-});
+// اتصال دکمه‌ها
+nextButton.addEventListener("click", handleNextProfile);
+chatButton.addEventListener("click", handleChat);
+challengeButton.addEventListener("click", handleChallenge);
 
 // بازگشت
 backButton.addEventListener("click", () => {
@@ -607,4 +748,5 @@ onAuthStateChanged(auth, user => {
   loadProfiles(user);
   loadIncomingChallenges();
 });
+
 
