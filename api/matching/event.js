@@ -10,6 +10,7 @@ const ALL_FEATURE_CODES = Array.from(
 const BATCH_SIZE = 400;
 
 // محاسبه رتبه و وزن ویژگی‌ها
+
 function calculateRanking(positiveCounts, negativeCounts) {
   const features = ALL_FEATURE_CODES.map(code => {
     const positive = Number(positiveCounts[code] || 0);
@@ -19,37 +20,50 @@ function calculateRanking(positiveCounts, negativeCounts) {
       code,
       positive,
       negative,
-      score: positive - negative
+      score: positive - negative,
+      rank: null,
+      weight: 0
     };
   });
 
-  // امتیاز بیشتر، رتبه بهتر
-  features.sort((a, b) => b.score - a.score);
+  // ویژگی‌های دارای امتیاز مثبت
+  const positiveFeatures = features
+    .filter(feature => feature.score > 0)
+    .sort((a, b) => b.score - a.score);
 
-  let previousScore = null;
-  let previousRank = 0;
+  // ویژگی‌های دارای امتیاز منفی
+  const negativeFeatures = features
+    .filter(feature => feature.score < 0)
+    .sort((a, b) => a.score - b.score);
 
-  features.forEach((feature, index) => {
-    if (feature.score !== previousScore) {
-      previousRank = index + 1;
-      previousScore = feature.score;
-    }
+  function assignWeights(list, sign) {
+    let previousScore = null;
+    let previousRank = 0;
 
-    feature.rank = previousRank;
+    list.forEach((feature, index) => {
+      if (feature.score !== previousScore) {
+        previousRank = index + 1;
+        previousScore = feature.score;
+      }
 
-    let weight = 0;
+      feature.rank = previousRank;
 
-    if (previousRank <= 3) {
-      weight = 40;
-    } else if (previousRank <= 8) {
-      weight = 30;
-    } else if (previousRank <= 16) {
-      weight = 20;
-    }
+      let weight = 0;
 
-    feature.weight =
-      feature.score < 0 ? -weight : weight;
-  });
+      if (previousRank <= 3) {
+        weight = 40;
+      } else if (previousRank <= 8) {
+        weight = 30;
+      } else if (previousRank <= 16) {
+        weight = 20;
+      }
+
+      feature.weight = weight * sign;
+    });
+  }
+
+  assignWeights(positiveFeatures, 1);
+  assignWeights(negativeFeatures, -1);
 
   const weights = {};
 
@@ -62,6 +76,7 @@ function calculateRanking(positiveCounts, negativeCounts) {
     weights
   };
 }
+
 
 // استخراج کدهای یکتای ویژگی‌های type
 function extractCodes(data) {
