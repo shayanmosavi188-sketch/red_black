@@ -466,3 +466,170 @@ body {
   }
 
   }
+
+/* =====================================
+   RED BLACK - USERS PAGE DESIGN
+===================================== */
+
+body:has(.container) {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(180, 0, 35, 0.22), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(100, 0, 20, 0.12), transparent 45%),
+    #050303;
+}
+
+.container {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 35px 18px;
+}
+
+.container .panel {
+  width: 100%;
+  max-width: 850px;
+  min-height: 600px;
+  padding: 38px;
+  background: linear-gradient(145deg, #19090d, #0b0507 65%, #160609);
+  border: 1px solid #54202d;
+  border-radius: 38px;
+  box-shadow:
+    0 0 45px rgba(190, 0, 45, 0.13),
+    inset 0 0 35px rgba(255, 30, 75, 0.025);
+}
+
+.container .panel > h1 {
+  font-size: 32px;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.container .subtitle {
+  color: #a99a9d;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 30px;
+  line-height: 2;
+}
+
+.container .panel > button {
+  width: 100%;
+  min-height: 55px;
+  margin: 8px 0;
+  padding: 12px 18px;
+  border: 1px solid #722033;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #4c0719, #a90032);
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.25s ease;
+  box-shadow: 0 5px 20px rgba(200, 0, 50, 0.12);
+}
+
+.container .panel > button:hover {
+  transform: translateY(-2px);
+  border-color: #ff426d;
+  box-shadow: 0 7px 25px rgba(255, 23, 79, 0.25);
+}
+
+.container .panel > button:active {
+  transform: scale(0.98);
+}
+
+.requests-section,
+.suggestions-section {
+  margin-top: 30px;
+  padding: 23px;
+  background: rgba(8, 5, 6, 0.72);
+  border: 1px solid #3b1722;
+  border-radius: 24px;
+}
+
+.requests-section h2,
+.suggestions-section h2 {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ff426d;
+  margin-bottom: 18px;
+}
+
+#requestList,
+#userList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#requestList > p,
+#userList > p {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 2;
+  text-align: center;
+  padding: 18px 8px;
+}
+
+/* کارت‌های کاربران و درخواست‌ها */
+
+#userList > *,
+#requestList > * {
+  border-radius: 18px;
+}
+
+.container .panel #message {
+  color: #ff5277;
+}
+
+/* دکمه خروج */
+
+.container .panel > #logoutBtn {
+  margin-top: 30px;
+  background: transparent;
+  border: 1px solid #632033;
+  color: #c9aeb5;
+  box-shadow: none;
+}
+
+.container .panel > #logoutBtn:hover {
+  background: rgba(190, 0, 45, 0.13);
+  border-color: #ff426d;
+  color: white;
+}
+
+/* نمایش موبایل */
+
+@media (max-width: 600px) {
+  .container {
+    align-items: flex-start;
+    padding: 18px 11px;
+  }
+
+  .container .panel {
+    padding: 25px 17px;
+    border-radius: 27px;
+    min-height: auto;
+  }
+
+  .container .panel > h1 {
+    font-size: 27px;
+  }
+
+  .requests-section,
+  .suggestions-section {
+    padding: 17px 13px;
+    border-radius: 19px;
+  }
+
+  .requests-section h2,
+  .suggestions-section h2 {
+    font-size: 17px;
+  }
+}
+
