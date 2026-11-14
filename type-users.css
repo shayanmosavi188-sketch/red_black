@@ -1,13 +1,15 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  --bg: #080808;
-  --card: #141414;
-  --red: #ed2345;
-  --red-light: #ff526d;
+  --bg: #050303;
+  --card: #100707;
+  --red: #c90000;
+  --red-light: #f04b72;
+  --pink: #e8799a;
   --text: #ffffff;
-  --muted: #999999;
-  --border: #292929;
+  --muted: #999096;
+  --border: #4a4144;
 }
 
 * {
@@ -19,8 +21,8 @@
 body {
   font-family: 'Vazirmatn', sans-serif;
   background:
-    radial-gradient(ellipse at top, #351019 0%, transparent 48%),
-    var(--bg);
+    radial-gradient(ellipse at 50% 35%, rgba(135, 0, 0, .22), transparent 55%),
+    #050303;
   color: var(--text);
   min-height: 100vh;
 }
@@ -32,24 +34,36 @@ button {
 }
 
 .page-container {
-  width: 100%;
-  max-width: 540px;
-  margin: auto;
-  padding: 28px 18px 35px;
+  width: calc(100% - 36px);
+  max-width: 850px;
+  min-height: calc(100vh - 40px);
+  margin: 20px auto;
+  padding: 35px;
+  background:
+    radial-gradient(ellipse at 25% 12%, rgba(150, 0, 0, .42), transparent 48%),
+    linear-gradient(155deg, #180505, #080303 58%, #030303);
+  border: 2px solid #51464a;
+  border-radius: 48px;
+  box-shadow:
+    0 0 65px rgba(170, 0, 0, .13),
+    inset 0 0 45px rgba(130, 0, 0, .08);
+  overflow: hidden;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 32px;
+  padding: 15px 5px 25px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
 }
 
 .eyebrow {
   display: inline-block;
-  color: var(--red-light);
+  color: var(--pink);
   font-size: 12px;
   font-weight: 900;
-  letter-spacing: 3px;
-  margin-bottom: 14px;
+  letter-spacing: 4px;
+  margin-bottom: 15px;
 }
 
 .page-header h1 {
@@ -59,20 +73,20 @@ button {
 }
 
 .page-header p {
-  color: var(--muted);
+  color: #b7a6aa;
   font-size: 13px;
-  line-height: 2;
+  line-height: 2.2;
 }
 
 .loading,
 .message {
   text-align: center;
   padding: 18px;
-  color: var(--red-light);
+  color: var(--pink);
   font-size: 14px;
 }
 
-.profile-container {
+#profileContainer {
   animation: appear .45s ease;
 }
 
@@ -80,92 +94,117 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
-  color: var(--red-light);
+  margin-bottom: 16px;
+  padding: 0 5px;
+  color: var(--pink);
   font-size: 12px;
   font-weight: 800;
 }
 
 .profile-card {
-  background: linear-gradient(145deg, #191919, #101010);
-  border: 1px solid #352027;
-  border-radius: 25px;
-  padding: 24px 19px;
-  box-shadow: 0 15px 50px #00000080;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 25% 12%, rgba(160, 0, 0, .48), transparent 48%),
+    linear-gradient(155deg, #260606, #100303 55%, #030303);
+  border: 2px solid #514044;
+  border-radius: 40px;
+  padding: 30px 35px 38px;
+  box-shadow:
+    0 18px 55px rgba(0,0,0,.7),
+    0 0 35px rgba(180,0,0,.10);
   overflow: hidden;
 }
 
 .profile-avatar {
-  width: 105px;
-  height: 105px;
-  margin: 0 auto 15px;
-  border-radius: 50%;
+  width: min(100%, 510px);
+  height: 440px;
+  margin: 15px auto 25px;
+  border-radius: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: linear-gradient(135deg, #ff526d, #690d24);
-  border: 4px solid #32151d;
-  box-shadow: 0 0 35px #ed234540;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  position: relative;
+}
+
+.profile-avatar::before {
+  content: "♡";
+  position: absolute;
+  font-family: Arial, sans-serif;
+  font-size: clamp(280px, 55vw, 520px);
+  line-height: 1;
+  font-weight: 300;
+  color: transparent;
+  -webkit-text-stroke: 5px rgba(194, 111, 125, .42);
+  text-shadow: 0 0 25px rgba(190, 0, 35, .10);
 }
 
 .profile-avatar span {
-  font-size: 42px;
+  position: relative;
+  z-index: 1;
+  font-size: 65px;
   font-weight: 900;
+  color: rgba(255,255,255,.85);
+  text-shadow: 0 0 25px rgba(255,255,255,.25);
 }
 
 .person-info {
-  text-align: center;
-  margin-bottom: 25px;
+  text-align: right;
+  margin-bottom: 28px;
 }
 
 .person-info h2 {
-  font-size: 23px;
+  font-size: 35px;
   font-weight: 900;
+  margin-bottom: 8px;
 }
 
 .person-info p {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 5px;
+  color: #a99da1;
+  font-size: 15px;
+  margin-top: 8px;
 }
 
 .person-caption {
   display: inline-block;
   margin-top: 13px;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border-radius: 20px;
-  background: #31131d;
-  color: #ff8497;
-  font-size: 11px;
+  background: rgba(70, 10, 25, .65);
+  color: #f08aa3;
+  font-size: 12px;
 }
 
 .similarity-box {
-  background: #1c1215;
-  border: 1px solid #49202b;
-  border-radius: 18px;
-  padding: 19px 16px;
+  background: rgba(15, 8, 9, .78);
+  border: 1px solid #55202d;
+  border-radius: 22px;
+  padding: 23px 20px;
   text-align: center;
-  margin-bottom: 27px;
+  margin-bottom: 28px;
+  box-shadow: inset 0 0 25px rgba(130,0,0,.08);
 }
 
 .similarity-label {
   display: block;
   color: #e7b5bd;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .similarity-box strong {
   display: block;
-  color: var(--red-light);
-  font-size: 42px;
+  color: var(--pink);
+  font-size: 44px;
   font-weight: 900;
-  margin: 8px 0 12px;
+  margin: 10px 0 15px;
 }
 
 .progress-track {
-  height: 9px;
+  height: 10px;
   width: 100%;
-  background: #393033;
+  background: #332528;
   border-radius: 20px;
   overflow: hidden;
 }
@@ -173,46 +212,47 @@ button {
 #similarityBar {
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #a90e2b, #ff526d);
+  background: linear-gradient(90deg, #a90000, #f04b72);
   border-radius: 20px;
   transition: width .8s ease;
 }
 
 .similarity-box p {
   color: #c5a6ac;
-  font-size: 11px;
-  margin-top: 12px;
+  font-size: 12px;
+  margin-top: 13px;
 }
 
 .section {
-  margin-top: 25px;
+  margin-top: 28px;
 }
 
 .section h3,
 .ai-intro h3 {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
 }
 
 .section-caption {
-  font-size: 11px;
-  color: var(--muted);
-  margin-bottom: 13px;
+  font-size: 12px;
+  color: #a99da1;
+  margin-bottom: 14px;
+  line-height: 2;
 }
 
 #commonFeatures,
 #differentFeatures {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 10px;
 }
 
 .feature-item {
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: #202020;
-  border: 1px solid #343434;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #1b1214;
+  border: 1px solid #443034;
   color: #eeeeee;
   font-size: 12px;
 }
@@ -230,28 +270,28 @@ button {
 }
 
 .ai-intro {
-  margin-top: 28px;
-  padding: 17px;
-  border-radius: 17px;
-  background: linear-gradient(135deg, #28121a, #171115);
-  border: 1px solid #572333;
+  margin-top: 30px;
+  padding: 20px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #281016, #100708);
+  border: 1px solid #652638;
 }
 
 .ai-intro h3 {
-  color: var(--red-light);
+  color: var(--pink);
 }
 
 .ai-intro p {
   color: #e4d5d8;
   font-size: 13px;
-  line-height: 2.2;
+  line-height: 2.3;
 }
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 13px;
+  margin-top: 22px;
 }
 
 #chatButton,
@@ -259,37 +299,38 @@ button {
 #backButton,
 #challengeButton {
   width: 100%;
-  padding: 15px;
-  border-radius: 14px;
-  font-size: 14px;
+  min-height: 62px;
+  padding: 16px;
+  border-radius: 20px;
+  font-size: 15px;
   font-weight: 800;
   transition: .2s ease;
 }
 
 #chatButton {
-  background: linear-gradient(135deg, #ff3658, #b80e31);
+  background: linear-gradient(110deg, #b90000, #e00000);
   color: white;
-  box-shadow: 0 7px 25px #ed234530;
+  box-shadow: 0 8px 25px rgba(200,0,0,.28);
 }
 
 #nextButton {
-  background: #1b1b1b;
-  color: white;
-  border: 1px solid #3b3b3b;
+  background: #090909;
+  color: #c4bec0;
+  border: 1px solid #484044;
 }
 
 #challengeButton {
-  background: linear-gradient(135deg, #3b101c, #79142b);
-  color: #fff;
-  border: 1px solid #a52a45;
-  box-shadow: 0 7px 25px #ed234525;
+  background: #10090b;
+  color: var(--pink);
+  border: 2px solid #b94b6b;
+  box-shadow: 0 5px 20px rgba(220,70,110,.10);
 }
 
 #backButton {
   margin-top: 17px;
   background: transparent;
-  color: #999;
-  border: 1px solid #333;
+  color: #aaa;
+  border: 1px solid #44383c;
 }
 
 #chatButton:hover,
@@ -298,6 +339,12 @@ button {
 #challengeButton:hover {
   transform: translateY(-2px);
   filter: brightness(1.15);
+}
+
+#chatButton:active,
+#nextButton:active,
+#challengeButton:active {
+  transform: scale(.98);
 }
 
 /* دعوت‌های چالش */
@@ -309,29 +356,29 @@ button {
 
 #incomingChallengesSection .section {
   margin-top: 0;
-  padding: 18px;
-  background: linear-gradient(145deg, #1b1114, #111);
-  border: 1px solid #54202d;
-  border-radius: 20px;
+  padding: 20px;
+  background: linear-gradient(145deg, #1b080c, #090606);
+  border: 1px solid #652638;
+  border-radius: 23px;
   box-shadow: 0 10px 35px #00000060;
 }
 
 #incomingChallengesSection h2 {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
-  color: var(--red-light);
-  margin-bottom: 9px;
+  color: var(--pink);
+  margin-bottom: 10px;
 }
 
 .challenge-status-message {
-  padding: 11px 13px;
+  padding: 12px 14px;
   margin: 12px 0;
-  border-radius: 11px;
+  border-radius: 13px;
   background: #211719;
   color: #e9cbd1;
   border: 1px solid #49232c;
   font-size: 12px;
-  line-height: 1.9;
+  line-height: 2;
 }
 
 .challenge-status-message.success {
@@ -350,10 +397,10 @@ button {
   display: flex;
   flex-direction: column;
   gap: 15px;
-  padding: 16px;
-  margin-top: 12px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #24131a, #151515);
+  padding: 17px;
+  margin-top: 13px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #241016, #10090b);
   border: 1px solid #713044;
   animation: appear .35s ease;
 }
@@ -366,13 +413,13 @@ button {
 
 .challenge-invitation-info::before {
   content: "🎮";
-  width: 43px;
-  height: 43px;
+  width: 45px;
+  height: 45px;
   flex-shrink: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  border-radius: 13px;
+  border-radius: 14px;
   background: #401522;
   font-size: 21px;
 }
@@ -388,7 +435,7 @@ button {
   margin-top: 5px;
   color: #aaa;
   font-size: 11px;
-  line-height: 1.8;
+  line-height: 1.9;
 }
 
 .challenge-invitation-actions {
@@ -399,23 +446,23 @@ button {
 .challenge-invitation-actions button {
   flex: 1;
   min-width: 0;
-  padding: 12px 8px;
-  border-radius: 11px;
+  padding: 13px 8px;
+  border-radius: 13px;
   font-size: 12px;
   font-weight: 800;
   transition: .2s ease;
 }
 
 .accept-challenge-button {
-  background: linear-gradient(135deg, #ff3658, #b80e31);
+  background: linear-gradient(135deg, #c90000, #e00000);
   color: white;
-  box-shadow: 0 5px 18px #ed234530;
+  box-shadow: 0 5px 18px rgba(200,0,0,.25);
 }
 
 .reject-challenge-button {
-  background: #222;
+  background: #111;
   color: #bbb;
-  border: 1px solid #444;
+  border: 1px solid #51464a;
 }
 
 .accept-challenge-button:hover,
@@ -433,6 +480,8 @@ button {
 .page-footer {
   text-align: center;
   margin-top: 35px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
   color: #777;
   font-size: 11px;
   line-height: 2.3;
@@ -458,13 +507,80 @@ button {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 600px) {
+  .page-container {
+    width: calc(100% - 20px);
+    min-height: calc(100vh - 20px);
+    margin: 10px auto;
+    padding: 22px 15px 28px;
+    border-radius: 30px;
+  }
+
+  .page-header {
+    margin-bottom: 22px;
+    padding-top: 10px;
+  }
+
   .page-header h1 {
-    font-size: 23px;
+    font-size: 22px;
+  }
+
+  .page-header p {
+    font-size: 12px;
   }
 
   .profile-card {
-    padding: 20px 14px;
+    padding: 22px 17px 27px;
+    border-radius: 29px;
+  }
+
+  .profile-avatar {
+    height: 300px;
+    margin: 5px auto 20px;
+  }
+
+  .profile-avatar::before {
+    font-size: clamp(260px, 75vw, 390px);
+    -webkit-text-stroke-width: 4px;
+  }
+
+  .profile-avatar span {
+    font-size: 50px;
+  }
+
+  .person-info h2 {
+    font-size: 29px;
+  }
+
+  .person-info p {
+    font-size: 13px;
+  }
+
+  .similarity-box {
+    padding: 19px 14px;
+  }
+
+  #chatButton,
+  #nextButton,
+  #backButton,
+  #challengeButton {
+    min-height: 57px;
+    font-size: 13px;
+    border-radius: 17px;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-header h1 {
+    font-size: 20px;
+  }
+
+  .profile-card {
+    padding: 18px 13px 23px;
+  }
+
+  .profile-avatar {
+    height: 250px;
   }
 
   .challenge-invitation-actions button {
