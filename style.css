@@ -633,3 +633,150 @@ body:has(.container) {
   }
 }
 
+/* =====================================
+   RED BLACK - LOGIN PAGE
+===================================== */
+
+body.center-page:has(.card) {
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(190, 0, 40, 0.22), transparent 40%),
+    radial-gradient(ellipse at 90% 90%, rgba(120, 0, 25, 0.17), transparent 40%),
+    #050303;
+  min-height: 100vh;
+}
+
+.center-page .card {
+  width: 100%;
+  max-width: 480px;
+  padding: 38px 32px;
+  background: linear-gradient(145deg, #19090d, #0b0507 65%, #160609);
+  border: 1px solid #54202d;
+  border-radius: 32px;
+  box-shadow:
+    0 0 45px rgba(190, 0, 45, 0.13),
+    inset 0 0 35px rgba(255, 30, 75, 0.025);
+}
+
+.center-page .card h1 {
+  color: #fff;
+  font-size: 28px;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 9px;
+}
+
+.center-page .card .subtitle {
+  color: #a99a9d;
+  text-align: center;
+  font-size: 13px;
+  line-height: 2;
+  margin-bottom: 30px;
+}
+
+.center-page .card form {
+  display: flex;
+  flex-direction: column;
+}
+
+.center-page .card form label {
+  color: #eee;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 17px 0 9px;
+}
+
+.center-page .card form input {
+  width: 100%;
+  height: 55px;
+  padding: 0 16px;
+  background: #151012;
+  border: 1px solid #49202a;
+  border-radius: 13px;
+  outline: none;
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  transition: 0.25s ease;
+}
+
+.center-page .card form input::placeholder {
+  color: #777;
+}
+
+.center-page .card form input:focus {
+  border-color: #ff426d;
+  box-shadow: 0 0 14px rgba(255, 23, 79, 0.17);
+}
+
+.center-page .card form input:-webkit-autofill,
+.center-page .card form input:-webkit-autofill:hover,
+.center-page .card form input:-webkit-autofill:focus {
+  -webkit-text-fill-color: white;
+  box-shadow: 0 0 0 1000px #151012 inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.center-page .card form button {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 28px;
+  border: 1px solid #e13a5e;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #a9002b, #ed234f);
+  color: white;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 20px rgba(237, 23, 53, 0.2);
+  transition: 0.25s ease;
+}
+
+.center-page .card form button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow: 0 8px 25px rgba(237, 23, 53, 0.3);
+}
+
+.center-page .card form button:active {
+  transform: scale(0.98);
+}
+
+.center-page .card #message {
+  color: #ff5277;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.center-page .card .switch-page {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #39202a;
+  text-align: center;
+  color: #aaa;
+  font-size: 13px;
+}
+
+.center-page .card .switch-page a {
+  color: #ff426d;
+  text-decoration: none;
+  font-weight: 800;
+  margin-right: 5px;
+}
+
+.center-page .card .switch-page a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .center-page .card {
+    padding: 29px 21px;
+    border-radius: 25px;
+  }
+
+  .center-page .card h1 {
+    font-size: 25px;
+  }
+}
+
+
