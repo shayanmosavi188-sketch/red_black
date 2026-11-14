@@ -779,4 +779,215 @@ body.center-page:has(.card) {
   }
 }
 
+/* =====================================
+   RED BLACK - CHAT PAGE DESIGN
+===================================== */
+
+body:has(.chat-box) {
+  background:
+    radial-gradient(circle at 50% 0%, #450909 0%, transparent 42%),
+    radial-gradient(circle at 0% 80%, #230707 0%, transparent 35%),
+    #050303;
+  min-height: 100vh;
+}
+
+body:has(.chat-box) .container {
+  align-items: center;
+  padding: 30px 15px;
+}
+
+body:has(.chat-box) .panel {
+  width: 100%;
+  max-width: 850px;
+  min-height: 650px;
+  padding: 30px;
+  background:
+    radial-gradient(circle at 50% 0%, #3b090e 0%, transparent 42%),
+    linear-gradient(145deg, #18090c, #0b0708 65%, #160608);
+  border: 1px solid #484044;
+  border-radius: 35px;
+  box-shadow:
+    0 25px 80px #000,
+    0 0 55px #b0000020,
+    inset 0 1px 0 #ffffff0b;
+}
+
+body:has(.chat-box) .panel h1 {
+  color: #fff;
+  font-size: 27px;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+body:has(.chat-box) .panel .subtitle {
+  color: #b9aeb1;
+  font-size: 13px;
+  text-align: center;
+  line-height: 2;
+  margin-bottom: 25px;
+}
+
+/* فضای پیام‌ها */
+
+.chat-box {
+  width: 100%;
+  height: 440px;
+  overflow-y: auto;
+  padding: 20px;
+  background: linear-gradient(145deg, #10090b, #090607);
+  border: 1px solid #493037;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  scrollbar-width: thin;
+  scrollbar-color: #8f2942 #160b0e;
+}
+
+.chat-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-box::-webkit-scrollbar-track {
+  background: #160b0e;
+  border-radius: 10px;
+}
+
+.chat-box::-webkit-scrollbar-thumb {
+  background: #8f2942;
+  border-radius: 10px;
+}
+
+.chat-box > #message {
+  color: #b9aeb1;
+  text-align: center;
+  font-size: 13px;
+  line-height: 2;
+  margin: auto;
+}
+
+/* فرم ارسال پیام */
+
+.chat-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 17px;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  height: 55px;
+  padding: 0 17px;
+  background: #151012;
+  border: 1px solid #493037;
+  border-radius: 14px;
+  outline: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  transition: 0.25s ease;
+}
+
+.chat-form input::placeholder {
+  color: #806f75;
+}
+
+.chat-form input:focus {
+  border-color: #ed2345;
+  box-shadow: 0 0 14px #ed234526;
+}
+
+.chat-form button {
+  min-width: 105px;
+  height: 55px;
+  padding: 0 18px;
+  border: 1px solid #ff526d;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #ed2345, #9f092b);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 5px 20px #ed234533;
+  transition: 0.25s ease;
+}
+
+.chat-form button:hover {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+}
+
+.chat-form button:active {
+  transform: scale(0.97);
+}
+
+/* دکمه بازگشت */
+
+body:has(.chat-box) #backBtn {
+  width: 100%;
+  min-height: 49px;
+  margin-top: 17px;
+  background: #211216;
+  border: 1px solid #493037;
+  border-radius: 14px;
+  color: #c9b9be;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.25s ease;
+}
+
+body:has(.chat-box) #backBtn:hover {
+  background: #30131c;
+  border-color: #ed2345;
+  color: #fff;
+}
+
+/* موبایل */
+
+@media (max-width: 600px) {
+  body:has(.chat-box) .container {
+    align-items: flex-start;
+    padding: 15px 10px;
+  }
+
+  body:has(.chat-box) .panel {
+    min-height: auto;
+    padding: 19px 14px;
+    border-radius: 26px;
+  }
+
+  body:has(.chat-box) .panel h1 {
+    font-size: 23px;
+  }
+
+  .chat-box {
+    height: 55vh;
+    min-height: 300px;
+    padding: 13px;
+    border-radius: 17px;
+  }
+
+  .chat-form {
+    gap: 8px;
+  }
+
+  .chat-form input {
+    height: 50px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .chat-form button {
+    min-width: 75px;
+    height: 50px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+
 
