@@ -989,5 +989,186 @@ body:has(.chat-box) #backBtn:hover {
   }
 }
 
+/* =====================================
+   RED BLACK - REGISTER PAGE FINAL DESIGN
+===================================== */
+
+body.center-page:has(.register-card) {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 0%, #450909 0%, transparent 42%),
+    radial-gradient(circle at 0% 85%, #230707 0%, transparent 35%),
+    #050303;
+}
+
+body.center-page:has(.register-card) .register-wrapper {
+  max-width: 500px;
+}
+
+body.center-page:has(.register-card) .register-card {
+  padding: 38px 32px;
+  background:
+    radial-gradient(circle at 50% 0%, #3b090e 0%, transparent 42%),
+    linear-gradient(145deg, #18090c, #0b0708 65%, #160608);
+  border: 1px solid #484044;
+  border-radius: 35px;
+  box-shadow:
+    0 25px 80px #000,
+    0 0 55px #b0000020,
+    inset 0 1px 0 #ffffff0b;
+}
+
+body.center-page:has(.register-card) .brand {
+  font-size: 27px;
+  letter-spacing: 4px;
+  text-shadow: 0 0 22px #ed234533;
+}
+
+body.center-page:has(.register-card) .brand span {
+  color: #ed2345;
+}
+
+body.center-page:has(.register-card) .progress-track {
+  background: #292124;
+  height: 6px;
+}
+
+body.center-page:has(.register-card) .progress-fill {
+  background: linear-gradient(90deg, #9f092b, #ff426d);
+  box-shadow: 0 0 15px #ed234577;
+}
+
+body.center-page:has(.register-card) .step-tag {
+  color: #ff426d;
+}
+
+body.center-page:has(.register-card) .step-heading h1 {
+  color: #fff;
+  font-weight: 900;
+}
+
+body.center-page:has(.register-card) .step-heading p {
+  color: #b9aeb1;
+}
+
+body.center-page:has(.register-card) .form-group > label {
+  color: #eee;
+  font-weight: 700;
+}
+
+body.center-page:has(.register-card) .form-group input {
+  background: #151012;
+  border-color: #493037;
+  border-radius: 14px;
+}
+
+body.center-page:has(.register-card) .form-group input:focus {
+  border-color: #ed2345;
+  box-shadow: 0 0 14px #ed234526;
+}
+
+body.center-page:has(.register-card) .id-input-wrapper,
+body.center-page:has(.register-card) .phone-input-wrapper {
+  background: #151012;
+  border-color: #493037;
+  border-radius: 14px;
+}
+
+body.center-page:has(.register-card) .id-prefix,
+body.center-page:has(.register-card) .phone-input-wrapper > span {
+  color: #ff426d;
+  border-color: #493037;
+}
+
+body.center-page:has(.register-card) .age-control button {
+  background: #211216;
+  border-color: #632033;
+}
+
+body.center-page:has(.register-card) .age-control button:hover {
+  background: #ed2345;
+  border-color: #ff526d;
+}
+
+body.center-page:has(.register-card) .gender-card {
+  background: #151012;
+  border-color: #493037;
+  border-radius: 15px;
+}
+
+body.center-page:has(.register-card) .gender-option:hover .gender-card {
+  border-color: #a52a47;
+}
+
+body.center-page:has(.register-card) .gender-option input:checked + .gender-card {
+  background: #ed234518;
+  border-color: #ed2345;
+  box-shadow: 0 0 18px #ed234522;
+}
+
+body.center-page:has(.register-card) .gender-option input:checked + .gender-card .gender-icon {
+  color: #ff426d;
+}
+
+body.center-page:has(.register-card) .main-button {
+  background: linear-gradient(110deg, #ed2345, #9f092b);
+  border: 1px solid #ff526d;
+  box-shadow: 0 5px 22px #ed234533;
+}
+
+body.center-page:has(.register-card) .main-button:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 8px 28px #ed234555;
+}
+
+body.center-page:has(.register-card) .back-button {
+  background: #211216;
+  border-color: #493037;
+  color: #c9b9be;
+}
+
+body.center-page:has(.register-card) .back-button:hover {
+  background: #30131c;
+  border-color: #ed2345;
+  color: #fff;
+}
+
+body.center-page:has(.register-card) #message {
+  color: #ff5277;
+}
+
+body.center-page:has(.register-card) .register-footer {
+  border-color: #39202a;
+  color: #b9aeb1;
+}
+
+body.center-page:has(.register-card) .register-footer a {
+  color: #ff426d;
+}
+
+body.center-page:has(.register-card) input:-webkit-autofill,
+body.center-page:has(.register-card) input:-webkit-autofill:hover,
+body.center-page:has(.register-card) input:-webkit-autofill:focus {
+  -webkit-text-fill-color: white;
+  box-shadow: 0 0 0 1000px #151012 inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@media (max-width: 480px) {
+  body.center-page:has(.register-card) {
+    padding: 18px 11px;
+  }
+
+  body.center-page:has(.register-card) .register-card {
+    padding: 28px 20px;
+    border-radius: 27px;
+  }
+
+  body.center-page:has(.register-card) .brand {
+    font-size: 23px;
+  }
+}
+
+
 
 
