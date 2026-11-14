@@ -405,3 +405,63 @@ body {
   }
 }
 
+/* =====================================
+   RED BLACK - PROFILE PAGE BUTTON FIX
+===================================== */
+
+#backBtn,
+#nextBtn {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+#backBtn {
+  background: #211216;
+  border: 1px solid #493037;
+  color: #c9b9be;
+}
+
+#backBtn:hover:not(:disabled) {
+  background: #30131c;
+  border-color: #ed2345;
+  color: white;
+}
+
+#backBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+#nextBtn {
+  background: linear-gradient(110deg, #ed2345, #9f092b);
+  border: 1px solid #ff526d;
+  color: white;
+  box-shadow: 0 5px 20px #ed234533;
+}
+
+#nextBtn:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px #ed234555;
+}
+
+#nextBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  #backBtn,
+  #nextBtn {
+    min-height: 49px;
+    font-size: 13px;
+  }
+}
+
+
