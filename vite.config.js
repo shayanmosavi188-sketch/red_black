@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(rootDir, "index.html"),
+        main: resolve(rootDir, "preferences.html"),
         login: resolve(rootDir, "login.html"),
         users: resolve(rootDir, "users.html"),
         chat: resolve(rootDir, "chat.html"),
