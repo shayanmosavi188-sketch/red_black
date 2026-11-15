@@ -190,7 +190,7 @@ form.addEventListener("submit", async (event) => {
     message.className = "success";
 
     // رفتن به آزمون پروفایل شخصی
-    window.location.href = "profile.html";
+    window.location.href = "type-users.html";
 
   } catch (error) {
     message.textContent = error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
