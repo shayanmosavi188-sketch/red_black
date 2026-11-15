@@ -1,11 +1,7 @@
 
-import { auth, db } from "./firebase.js";
-import { doc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
-
-// ==============================
-// مجموعه سؤال‌ها
-// ==============================
+ // ==============================
+ // مجموعه سؤال‌ها
+ // ==============================
 
 const questionSets = {
   female: [
@@ -360,7 +356,9 @@ let answers = [];
 let currentQuestion = 0;
 let isSaving = false;
 let currentGender = null;
-let currentUser = null;
+let isChoosingGender = true;
+
+const PREFERENCES_DRAFT_KEY = "redBlackPreferencesDraft";
 
 const questionNumber = document.getElementById("questionNumber");
 const progressPercent = document.getElementById("progressPercent");
@@ -394,12 +392,7 @@ popupTitle.className = "quiz-popup-title";
 const popupMessage = document.createElement("div");
 popupMessage.className = "quiz-popup-message";
 
-popup.append(
-  popupEmoji,
-  popupTitle,
-  popupMessage
-);
-
+popup.append(popupEmoji, popupTitle, popupMessage);
 popupOverlay.appendChild(popup);
 document.body.appendChild(popupOverlay);
 
@@ -427,209 +420,39 @@ function showQuizPopup(emoji, title, message) {
 
 function getOptionReaction(question, id, label) {
   const reactions = {
-    sporty: [
-      "👟",
-      "پرانرژی!",
-      "به نظر میاد استایل اسپرت رو می‌پسندی!"
-    ],
-
-    old_money: [
-      "🕶️",
-      "شیک‌پسند!",
-      "سادگی و کلاسیک بودن برات جذابه."
-    ],
-
-    streetwear: [
-      "🧢",
-      "خاص‌پسند!",
-      "استایل خیابونی انتخاب جالبیه!"
-    ],
-
-    dark: [
-      "🖤",
-      "مرموز و متفاوت!",
-      "مشکی همیشه طرفدارهای خودش رو داره!"
-    ],
-
-    formal: [
-      "✨",
-      "رسمی و مرتب!",
-      "مرتب بودن برات اهمیت داره."
-    ],
-
-    artistic: [
-      "🎨",
-      "هنردوست!",
-      "سلیقه متفاوتی داری!"
-    ],
-
-    funny: [
-      "😂",
-      "اهل خنده!",
-      "شوخ‌طبعی برات جذابه."
-    ],
-
-    calm: [
-      "🌿",
-      "آرامش‌طلب!",
-      "آرامش و منطق رو می‌پسندی."
-    ],
-
-    energetic: [
-      "⚡",
-      "پر انرژی!",
-      "انرژی مثبت رو دوست داری!"
-    ],
-
-    kind: [
-      "💛",
-      "مهربونی مهمه!",
-      "خوش‌برخورد بودن برات ارزشمنده."
-    ],
-
-    confident: [
-      "🔥",
-      "اعتمادبه‌نفس!",
-      "استقلال و اعتمادبه‌نفس برات جذابه."
-    ],
-
-    mysterious: [
-      "🌙",
-      "مرموزپسند!",
-      "شخصیت‌های کم‌حرف و متفاوت توجهت رو جلب می‌کنن."
-    ],
-
-    gaming: [
-      "🎮",
-      "گیم‌باز!",
-      "تکنولوژی و بازی برات جذابه."
-    ],
-
-    art: [
-      "🎧",
-      "هنردوست!",
-      "موسیقی و هنر انتخابت بود!"
-    ],
-
-    sports: [
-      "⚽",
-      "ورزش‌دوست!",
-      "هیجان و فعالیت رو می‌پسندی!"
-    ],
-
-    movies: [
-      "🎬",
-      "سینمادوست!",
-      "فیلم و سریال همیشه جذابه!"
-    ],
-
-    nature: [
-      "🌲",
-      "طبیعت‌گرد!",
-      "هوای آزاد و طبیعت رو دوست داری!"
-    ],
-
-    cafe: [
-      "☕",
-      "کافه‌پسند!",
-      "دورهمی و فضای دنج رو می‌پسندی!"
-    ],
-
-    lying: [
-      "🚩",
-      "خط قرمز مشخص شد!",
-      "صداقت برات اهمیت زیادی داره."
-    ],
-
-    controlling: [
-      "⛔",
-      "مرز مهمه!",
-      "استقلال و آزادی انتخاب برات ارزشمنده."
-    ],
-
-    disrespect: [
-      "🛑",
-      "احترام اولویته!",
-      "بی‌احترامی رو نمی‌پسندی."
-    ],
-
-    boundaries: [
-      "🔒",
-      "حریم شخصی!",
-      "به حد و مرزها اهمیت می‌دی."
-    ],
-
-    broken_promises: [
-      "🚩",
-      "قول مهمه!",
-      "پایبندی به قول‌ها برات ارزشمنده."
-    ],
-
-    neglect: [
-      "⚠️",
-      "بی‌توجهی نه!",
-      "توجه و احترام متقابل برات مهمه."
-    ],
-
-    pressure: [
-      "🛑",
-      "انتخاب با خودته!",
-      "هیچ‌کس نباید برای انتخاب‌هات بهت فشار بیاره."
-    ],
-
-    consent: [
-      "🔐",
-      "رضایت مهمه!",
-      "احترام به رضایت و انتخاب افراد ضروریه."
-    ],
-
-    privacy: [
-      "🔒",
-      "حریم خصوصی!",
-      "حریم شخصی باید محترم شمرده بشه."
-    ],
-
-    smart: [
-      "🧠",
-      "باهوش‌پسند!",
-      "گفتگوی خوب و ذهن خلاق برات جذابه."
-    ],
-
-    creative: [
-      "💡",
-      "ایده‌پرداز!",
-      "خلاقیت رو دوست داری."
-    ],
-
-    adventurous: [
-      "🧭",
-      "ماجراجو!",
-      "تجربه‌های تازه برات جذابه."
-    ],
-
-    trustworthy: [
-      "🤝",
-      "اعتماد مهمه!",
-      "قابل اعتماد بودن رو ارزشمند می‌دونی."
-    ],
-
-    social: [
-      "🎉",
-      "اجتماعی!",
-      "خوش‌صحبتی و ارتباط خوب رو می‌پسندی."
-    ],
-
-    ambitious: [
-      "🚀",
-      "هدفمند!",
-      "تلاش و پیشرفت برات اهمیت داره."
-    ],
-
-    cafe: [
-      "☕",
-      "کافه‌پسند!",
-      "فضای دنج و دورهمی رو دوست داری."
-    ]
+    sporty: ["👟", "پرانرژی!", "به نظر میاد استایل اسپرت رو می‌پسندی!"],
+    old_money: ["🕶️", "شیک‌پسند!", "سادگی و کلاسیک بودن برات جذابه."],
+    streetwear: ["🧢", "خاص‌پسند!", "استایل خیابونی انتخاب جالبیه!"],
+    dark: ["🖤", "مرموز و متفاوت!", "مشکی همیشه طرفدارهای خودش رو داره!"],
+    formal: ["✨", "رسمی و مرتب!", "مرتب بودن برات اهمیت داره."],
+    artistic: ["🎨", "هنردوست!", "سلیقه متفاوتی داری!"],
+    funny: ["😂", "اهل خنده!", "شوخ‌طبعی برات جذابه."],
+    calm: ["🌿", "آرامش‌طلب!", "آرامش و منطق رو می‌پسندی."],
+    energetic: ["⚡", "پر انرژی!", "انرژی مثبت رو دوست داری!"],
+    kind: ["💛", "مهربونی مهمه!", "خوش‌برخورد بودن برات ارزشمنده."],
+    confident: ["🔥", "اعتمادبه‌نفس!", "استقلال و اعتمادبه‌نفس برات جذابه."],
+    mysterious: ["🌙", "مرموزپسند!", "شخصیت‌های کم‌حرف و متفاوت توجهت رو جلب می‌کنن."],
+    gaming: ["🎮", "گیم‌باز!", "تکنولوژی و بازی برات جذابه."],
+    art: ["🎧", "هنردوست!", "موسیقی و هنر انتخابت بود!"],
+    sports: ["⚽", "ورزش‌دوست!", "هیجان و فعالیت رو می‌پسندی!"],
+    movies: ["🎬", "سینمادوست!", "فیلم و سریال همیشه جذابه!"],
+    nature: ["🌲", "طبیعت‌گرد!", "هوای آزاد و طبیعت رو دوست داری!"],
+    cafe: ["☕", "کافه‌پسند!", "دورهمی و فضای دنج رو می‌پسندی!"],
+    lying: ["🚩", "خط قرمز مشخص شد!", "صداقت برات اهمیت زیادی داره."],
+    controlling: ["⛔", "مرز مهمه!", "استقلال و آزادی انتخاب برات ارزشمنده."],
+    disrespect: ["🛑", "احترام اولویته!", "بی‌احترامی رو نمی‌پسندی."],
+    boundaries: ["🔒", "حریم شخصی!", "به حد و مرزها اهمیت می‌دی."],
+    broken_promises: ["🚩", "قول مهمه!", "پایبندی به قول‌ها برات ارزشمنده."],
+    neglect: ["⚠️", "بی‌توجهی نه!", "توجه و احترام متقابل برات مهمه."],
+    pressure: ["🛑", "انتخاب با خودته!", "هیچ‌کس نباید برای انتخاب‌هات بهت فشار بیاره."],
+    consent: ["🔐", "رضایت مهمه!", "احترام به رضایت و انتخاب افراد ضروریه."],
+    privacy: ["🔒", "حریم خصوصی!", "حریم شخصی باید محترم شمرده بشه."],
+    smart: ["🧠", "باهوش‌پسند!", "گفتگوی خوب و ذهن خلاق برات جذابه."],
+    creative: ["💡", "ایده‌پرداز!", "خلاقیت رو دوست داری."],
+    adventurous: ["🧭", "ماجراجو!", "تجربه‌های تازه برات جذابه."],
+    trustworthy: ["🤝", "اعتماد مهمه!", "قابل اعتماد بودن رو ارزشمند می‌دونی."],
+    social: ["🎉", "اجتماعی!", "خوش‌صحبتی و ارتباط خوب رو می‌پسندی."],
+    ambitious: ["🚀", "هدفمند!", "تلاش و پیشرفت برات اهمیت داره."]
   };
 
   if (question.category === "redFlag") {
@@ -648,31 +471,12 @@ function getOptionReaction(question, id, label) {
 }
 
 // ==============================
-// احراز هویت
-// ==============================
-
-function waitForAuth() {
-  return new Promise((resolve, reject) => {
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      user => {
-        unsubscribe();
-        resolve(user);
-      },
-      reject
-    );
-  });
-}
-
-// ==============================
-// نمایش خطا
+// پیام خطا
 // ==============================
 
 function showError(error) {
   questionCategory.textContent = "RED BLACK";
-
   questionTitle.textContent = "یه مشکلی پیش اومده!";
-
   questionDescription.textContent =
     error?.message || "خطای نامشخصی رخ داده است.";
 
@@ -680,6 +484,54 @@ function showError(error) {
 
   backButton.style.display = "none";
   nextButton.style.display = "none";
+}
+
+// ==============================
+// انتخاب جنسیت
+// ==============================
+
+function renderGenderSelection() {
+  isChoosingGender = true;
+
+  questionNumber.textContent = "شروع آزمون";
+  progressPercent.textContent = "۰٪";
+  progressFill.style.width = "0%";
+
+  questionCategory.textContent = "RED BLACK";
+  questionTitle.textContent = "اول جنسیتت رو انتخاب کن";
+  questionDescription.textContent =
+    "برای نمایش سؤال‌های متناسب، جنسیتت رو انتخاب کن.";
+
+  optionsContainer.replaceChildren();
+
+  const genders = [
+    { id: "female", label: "دختر ♀" },
+    { id: "male", label: "پسر ♂" }
+  ];
+
+  genders.forEach(gender => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "option-card";
+    button.textContent = gender.label;
+
+    if (currentGender === gender.id) {
+      button.classList.add("selected");
+    }
+
+    button.addEventListener("click", () => {
+      currentGender = gender.id;
+      renderGenderSelection();
+    });
+
+    optionsContainer.appendChild(button);
+  });
+
+  backButton.style.display = "none";
+  nextButton.style.display = "";
+  nextButton.disabled = !currentGender;
+  nextButton.textContent = "شروع آزمون ←";
 }
 
 // ==============================
@@ -699,7 +551,6 @@ function renderQuestion() {
     `سؤال ${currentQuestion + 1} از ${questions.length}`;
 
   progressPercent.textContent = `${progress}٪`;
-
   progressFill.style.width = `${progress}%`;
 
   questionCategory.textContent =
@@ -708,7 +559,6 @@ function renderQuestion() {
       : "🚩 MY RED FLAGS";
 
   questionTitle.textContent = question.title;
-
   questionDescription.textContent = question.description;
 
   optionsContainer.replaceChildren();
@@ -720,9 +570,7 @@ function renderQuestion() {
     button.className = "option-card";
     button.textContent = label;
 
-    if (
-      answers[currentQuestion].some(item => item.id === id)
-    ) {
+    if (answers[currentQuestion].some(item => item.id === id)) {
       button.classList.add("selected");
     }
 
@@ -733,8 +581,10 @@ function renderQuestion() {
     optionsContainer.appendChild(button);
   });
 
-  backButton.disabled = currentQuestion === 0;
+  backButton.style.display = "";
+  nextButton.style.display = "";
 
+  backButton.disabled = currentQuestion === 0;
   nextButton.disabled = isSaving;
 
   nextButton.textContent =
@@ -785,7 +635,29 @@ function toggleOption(id, label) {
 // ==============================
 
 nextButton.addEventListener("click", async () => {
-  if (isSaving || !questions.length) return;
+  if (isSaving) return;
+
+  if (isChoosingGender) {
+    if (!currentGender || !questionSets[currentGender]) {
+      showQuizPopup(
+        "⚠️",
+        "یه انتخاب مونده!",
+        "اول جنسیتت رو انتخاب کن."
+      );
+      return;
+    }
+
+    questions = questionSets[currentGender];
+    answers = questions.map(() => []);
+    currentQuestion = 0;
+
+    isChoosingGender = false;
+
+    renderQuestion();
+    return;
+  }
+
+  if (!questions.length) return;
 
   if (currentQuestion < questions.length - 1) {
     currentQuestion++;
@@ -810,36 +682,9 @@ backButton.addEventListener("click", () => {
 // شروع آزمون
 // ==============================
 
-async function initializeQuiz() {
+function initializeQuiz() {
   try {
-    currentUser = await waitForAuth();
-
-    if (!currentUser) {
-      throw new Error(
-        "برای شرکت در آزمون ابتدا وارد حساب کاربری شو."
-      );
-    }
-
-    const userSnapshot = await getDoc(
-      doc(db, "users", currentUser.uid)
-    );
-
-    if (!userSnapshot.exists()) {
-      throw new Error("اطلاعات حساب کاربری پیدا نشد.");
-    }
-
-    currentGender = userSnapshot.data().gender;
-
-    if (!questionSets[currentGender]) {
-      throw new Error("جنسیت حساب کاربری معتبر نیست.");
-    }
-
-    questions = questionSets[currentGender];
-
-    answers = questions.map(() => []);
-
-    renderQuestion();
-
+    renderGenderSelection();
   } catch (error) {
     console.error("Initialize quiz error:", error);
     showError(error);
@@ -847,24 +692,17 @@ async function initializeQuiz() {
 }
 
 // ==============================
-// ذخیره اطلاعات
+// ذخیره موقت اطلاعات
 // ==============================
 
 async function savePreferences() {
   if (isSaving) return;
 
   try {
-    currentUser = auth.currentUser || await waitForAuth();
-
-    if (!currentUser) {
-      throw new Error("ابتدا وارد حساب کاربری شو.");
-    }
-
     isSaving = true;
 
     nextButton.disabled = true;
     backButton.disabled = true;
-
     nextButton.textContent = "در حال ذخیره...";
 
     const myType = [];
@@ -891,35 +729,24 @@ async function savePreferences() {
       });
     });
 
-    const idToken = await currentUser.getIdToken();
+    const draft = {
+      gender: currentGender,
+      myType,
+      myRedFlags,
 
-    const response = await fetch("/api/preferences", {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`
+      preferenceDetails: {
+        gender: currentGender,
+        type: typeDetails,
+        redFlags: redFlagDetails
       },
 
-      body: JSON.stringify({
-        myType,
-        myRedFlags,
+      savedAt: Date.now()
+    };
 
-        preferenceDetails: {
-          gender: currentGender,
-          type: typeDetails,
-          redFlags: redFlagDetails
-        }
-      })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || "ذخیره اطلاعات ناموفق بود."
-      );
-    }
+    localStorage.setItem(
+      PREFERENCES_DRAFT_KEY,
+      JSON.stringify(draft)
+    );
 
     showResult(myType, myRedFlags);
 
@@ -933,14 +760,6 @@ async function savePreferences() {
 
   } finally {
     isSaving = false;
-
-    if (nextButton.style.display !== "none") {
-      nextButton.disabled = false;
-    }
-
-    if (backButton.style.display !== "none") {
-      backButton.disabled = currentQuestion === 0;
-    }
   }
 }
 
@@ -954,7 +773,7 @@ function showResult(typeAnswers, redFlagAnswers) {
   questionTitle.textContent = "سلیقه‌ات با موفقیت ذخیره شد!";
 
   questionDescription.textContent =
-    "حالا پروفایلت آماده‌ست 😎";
+    "انتخاب‌هات ذخیره شدن! برای ادامه ثبت‌نام کن.";
 
   optionsContainer.replaceChildren();
 
@@ -991,11 +810,10 @@ function showResult(typeAnswers, redFlagAnswers) {
   profileButton.type = "button";
   profileButton.className = "option-card";
 
-  profileButton.textContent =
-    "ساخت پروفایل شخصی من ←";
+  profileButton.textContent = "ادامه و ثبت‌نام ←";
 
   profileButton.addEventListener("click", () => {
-    window.location.href = "profile.html";
+    window.location.href = "index.html";
   });
 
   optionsContainer.append(
@@ -1005,9 +823,7 @@ function showResult(typeAnswers, redFlagAnswers) {
   );
 
   questionNumber.textContent = "کوییز تموم شد!";
-
   progressPercent.textContent = "۱۰۰٪";
-
   progressFill.style.width = "100%";
 
   backButton.style.display = "none";
@@ -1016,7 +832,7 @@ function showResult(typeAnswers, redFlagAnswers) {
   showQuizPopup(
     "🎉",
     "تبریک!",
-    "پروفایلت با موفقیت ذخیره شد."
+    "پاسخ‌های آزمونت ذخیره شدند."
   );
 }
 
@@ -1025,3 +841,4 @@ function showResult(typeAnswers, redFlagAnswers) {
 // ==============================
 
 initializeQuiz();
+
