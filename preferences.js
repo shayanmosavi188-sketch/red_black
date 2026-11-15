@@ -811,7 +811,7 @@ function showResult(typeAnswers, redFlagAnswers) {
   suggestionsButton.textContent = "مشاهده پیشنهادها ←";
 
   suggestionsButton.addEventListener("click", () => {
-    window.location.href = "suggestions.html";
+    window.location.href = "users.html";
   });
 
   optionsContainer.append(
