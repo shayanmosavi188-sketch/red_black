@@ -767,13 +767,14 @@ async function savePreferences() {
 // نمایش نتیجه نهایی
 // ==============================
 
+
 function showResult(typeAnswers, redFlagAnswers) {
   questionCategory.textContent = "❤️ YOUR RED BLACK PROFILE";
 
   questionTitle.textContent = "سلیقه‌ات با موفقیت ذخیره شد!";
 
   questionDescription.textContent =
-    "انتخاب‌هات ذخیره شدن! برای ادامه ثبت‌نام کن.";
+    "انتخاب‌هات ذخیره شدن! حالا پیشنهادها رو ببین.";
 
   optionsContainer.replaceChildren();
 
@@ -784,7 +785,6 @@ function showResult(typeAnswers, redFlagAnswers) {
   typeTitle.textContent = "❤️ My Type";
 
   const typeText = document.createElement("p");
-
   typeText.textContent = typeAnswers.length
     ? typeAnswers.join("، ")
     : "هنوز انتخابی نکردی";
@@ -798,28 +798,26 @@ function showResult(typeAnswers, redFlagAnswers) {
   redTitle.textContent = "🚩 My Red Flags";
 
   const redText = document.createElement("p");
-
   redText.textContent = redFlagAnswers.length
     ? redFlagAnswers.join("، ")
     : "هنوز انتخابی نکردی";
 
   redSection.append(redTitle, redText);
 
-  const profileButton = document.createElement("button");
+  const suggestionsButton = document.createElement("button");
 
-  profileButton.type = "button";
-  profileButton.className = "option-card";
+  suggestionsButton.type = "button";
+  suggestionsButton.className = "option-card";
+  suggestionsButton.textContent = "مشاهده پیشنهادها ←";
 
-  profileButton.textContent = "ادامه و ثبت‌نام ←";
-
-  profileButton.addEventListener("click", () => {
-    window.location.href = "index.html";
+  suggestionsButton.addEventListener("click", () => {
+    window.location.href = "suggestions.html";
   });
 
   optionsContainer.append(
     typeSection,
     redSection,
-    profileButton
+    suggestionsButton
   );
 
   questionNumber.textContent = "کوییز تموم شد!";
@@ -835,6 +833,7 @@ function showResult(typeAnswers, redFlagAnswers) {
     "پاسخ‌های آزمونت ذخیره شدند."
   );
 }
+
 
 // ==============================
 // اجرای برنامه
