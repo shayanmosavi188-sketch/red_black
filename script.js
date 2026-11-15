@@ -2,6 +2,21 @@
 import { auth } from "./firebase.js";
 import { signInWithCustomToken } from "firebase/auth";
 
+// کلید اطلاعات آزمون ذخیره‌شده
+const PREFERENCES_DRAFT_KEY = "redBlackPreferencesDraft";
+
+// خواندن اطلاعات آزمون
+function getPreferencesDraft() {
+  try {
+    const saved = localStorage.getItem(PREFERENCES_DRAFT_KEY);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+const preferencesDraft = getPreferencesDraft();
+
 // عناصر فرم
 const form = document.getElementById("registrationForm");
 const message = document.getElementById("message");
@@ -21,6 +36,20 @@ const progressBar = document.getElementById("progressBar");
 const ageInput = document.getElementById("age");
 const decreaseAge = document.getElementById("decreaseAge");
 const increaseAge = document.getElementById("increaseAge");
+
+// انتخاب خودکار جنسیت بر اساس آزمون
+if (
+  preferencesDraft &&
+  ["male", "female"].includes(preferencesDraft.gender)
+) {
+  const genderInput = form.querySelector(
+    `input[name="gender"][value="${preferencesDraft.gender}"]`
+  );
+
+  if (genderInput) {
+    genderInput.checked = true;
+  }
+}
 
 // نمایش مرحله دوم
 function showStepTwo() {
@@ -79,6 +108,8 @@ form.addEventListener("submit", async (event) => {
 
   submitBtn.disabled = true;
 
+  let accountCreated = false;
+
   try {
     const formData = new FormData(form);
 
@@ -95,6 +126,17 @@ form.addEventListener("submit", async (event) => {
       throw new Error("لطفاً جنسیت خود را انتخاب کنید.");
     }
 
+    // بررسی هماهنگی جنسیت آزمون و ثبت‌نام
+    if (
+      preferencesDraft &&
+      preferencesDraft.gender !== data.gender
+    ) {
+      throw new Error(
+        "جنسیت انتخاب‌شده در آزمون با فرم ثبت‌نام مطابقت ندارد."
+      );
+    }
+
+    // ارسال اطلاعات ثبت‌نام
     const response = await fetch("/api/register", {
       method: "POST",
       headers: {
@@ -109,20 +151,61 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.message || "ثبت‌نام ناموفق بود.");
     }
 
+    // ورود به حساب ساخته‌شده
     await signInWithCustomToken(auth, result.token);
+
+    accountCreated = true;
+
+    // ذخیره پاسخ‌های آزمون در Firestore
+    if (preferencesDraft) {
+      const idToken = await auth.currentUser.getIdToken();
+
+      const preferencesResponse = await fetch("/api/preferences", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          myType: preferencesDraft.myType,
+          myRedFlags: preferencesDraft.myRedFlags,
+          preferenceDetails: preferencesDraft.preferenceDetails
+        })
+      });
+
+      const preferencesResult = await preferencesResponse.json();
+
+      if (!preferencesResponse.ok || !preferencesResult.success) {
+        throw new Error(
+          preferencesResult.message ||
+          "حساب ساخته شد، اما ذخیره پاسخ‌های آزمون ناموفق بود."
+        );
+      }
+
+      // پاک کردن اطلاعات موقت فقط پس از ذخیره موفق
+      localStorage.removeItem(PREFERENCES_DRAFT_KEY);
+    }
 
     message.textContent = "ثبت‌نام با موفقیت انجام شد.";
     message.className = "success";
 
-    window.location.href = "preferences.html";
+    // رفتن به آزمون پروفایل شخصی
+    window.location.href = "profile.html";
 
   } catch (error) {
-    message.textContent =
-      error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
-
+    message.textContent = error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
     message.className = "error";
 
+    if (accountCreated) {
+      submitBtn.disabled = true;
+    } else {
+      submitBtn.disabled = false;
+    }
+
   } finally {
-    submitBtn.disabled = false;
+    if (!accountCreated) {
+      submitBtn.disabled = false;
+    }
   }
 });
+
