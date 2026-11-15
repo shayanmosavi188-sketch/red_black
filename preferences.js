@@ -1590,7 +1590,7 @@ profileButton.textContent =
 
 profileButton.addEventListener("click", () => {
 
-window.location.href = "profile.html";
+window.location.href = "type-users.html";
 
 });
 
