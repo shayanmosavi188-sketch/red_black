@@ -3,13 +3,12 @@ import { auth, db } from "./firebase.js";
 import {
   doc,
   getDoc,
-  setDoc,
   updateDoc
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 
 // =====================================
-// تنظیمات بازی
+// مجموعه سؤال‌ها
 // =====================================
 
 const questions = [
@@ -116,21 +115,26 @@ const questions = [
 ];
 
 // =====================================
-// عناصر صفحه
+// عناصر HTML
 // =====================================
 
 const scoreElement = document.getElementById("myScore");
 const coinsElement = document.getElementById("myCoins");
+
 const categoryElement = document.getElementById("questionCategory");
 const questionElement = document.getElementById("questionText");
 const numberElement = document.getElementById("questionNumber");
+
 const answersGrid = document.getElementById("answersGrid");
 const messageElement = document.getElementById("gameMessage");
 
 const nextButton = document.getElementById("nextQuestion");
+
 const peopleButton = document.getElementById("peopleAnswers");
 const removeButton = document.getElementById("removeOptions");
 const secondButton = document.getElementById("secondChance");
+
+const exitButton = document.getElementById("exitGame");
 
 // =====================================
 // وضعیت بازی
@@ -139,13 +143,16 @@ const secondButton = document.getElementById("secondChance");
 let currentQuestion = 0;
 let score = 0;
 let coins = 100;
+
 let selectedAnswer = null;
 let user = null;
+
 let registrationChecked = false;
 let isSaving = false;
+let isExiting = false;
 
 let answers = [];
-let removedQuestions = new Set();
+
 let usedTools = new Set();
 
 // =====================================
@@ -160,7 +167,6 @@ function saveProgress() {
     score,
     coins,
     answers,
-    removedQuestions: [...removedQuestions],
     usedTools: [...usedTools]
   };
 
@@ -181,11 +187,8 @@ function loadProgress() {
     currentQuestion = data.currentQuestion ?? 0;
     score = data.score ?? 0;
     coins = data.coins ?? 100;
-    answers = data.answers ?? [];
 
-    removedQuestions = new Set(
-      data.removedQuestions ?? []
-    );
+    answers = data.answers ?? [];
 
     usedTools = new Set(data.usedTools ?? []);
 
@@ -195,11 +198,12 @@ function loadProgress() {
 }
 
 // =====================================
-// نمایش اطلاعات
+// بروزرسانی امتیاز و سکه
 // =====================================
 
 function updateHeader() {
-  scoreElement.textContent = score.toLocaleString("fa-IR");
+  scoreElement.textContent =
+    score.toLocaleString("fa-IR");
 
   coinsElement.textContent =
     `${coins.toLocaleString("fa-IR")} 🪙`;
@@ -232,7 +236,6 @@ function showQuestion() {
 
     button.className = "answer-option";
     button.textContent = option;
-    button.dataset.index = index;
 
     button.addEventListener("click", () => {
       selectAnswer(index, button);
@@ -252,7 +255,11 @@ function showQuestion() {
 // =====================================
 
 async function selectAnswer(index, button) {
-  if (selectedAnswer !== null || isSaving) return;
+  if (
+    selectedAnswer !== null ||
+    isSaving ||
+    isExiting
+  ) return;
 
   selectedAnswer = index;
   isSaving = true;
@@ -274,7 +281,6 @@ async function selectAnswer(index, button) {
     item.disabled = true;
   });
 
-  // امتیاز صرفاً برای تکمیل پاسخ است، نه درست یا غلط بودن
   score += 10;
 
   updateHeader();
@@ -289,19 +295,20 @@ async function selectAnswer(index, button) {
     nextButton.hidden = false;
 
   } catch (error) {
-    console.error(error);
+    console.error("خطا در ذخیره پاسخ:", error);
 
-    messageElement.textContent =
-      "ذخیره پاسخ انجام نشد. دوباره تلاش کن.";
+    answers.pop();
 
     selectedAnswer = null;
-    answers.pop();
     score -= 10;
 
     answersGrid.querySelectorAll("button").forEach(item => {
       item.disabled = false;
       item.classList.remove("selected");
     });
+
+    messageElement.textContent =
+      "ذخیره پاسخ انجام نشد. دوباره تلاش کن.";
 
     saveProgress();
 
@@ -311,7 +318,7 @@ async function selectAnswer(index, button) {
 }
 
 // =====================================
-// ذخیره پاسخ‌ها در پروفایل
+// ذخیره پاسخ‌ها در Firestore
 // =====================================
 
 async function saveAnswers() {
@@ -346,6 +353,7 @@ async function checkRegistration() {
 
   try {
     const userRef = doc(db, "users", user.uid);
+
     const userSnapshot = await getDoc(userRef);
 
     const userData = userSnapshot.exists()
@@ -366,7 +374,7 @@ async function checkRegistration() {
     return true;
 
   } catch (error) {
-    console.error(error);
+    console.error("خطا در بررسی ثبت‌نام:", error);
 
     messageElement.textContent =
       "بررسی وضعیت ثبت‌نام انجام نشد.";
@@ -376,11 +384,15 @@ async function checkRegistration() {
 }
 
 // =====================================
-// سؤال بعدی
+// رفتن به سؤال بعدی
 // =====================================
 
 nextButton.addEventListener("click", async () => {
-  if (selectedAnswer === null) return;
+  if (
+    selectedAnswer === null ||
+    isSaving ||
+    isExiting
+  ) return;
 
   currentQuestion++;
 
@@ -395,23 +407,23 @@ nextButton.addEventListener("click", async () => {
 });
 
 // =====================================
-// ابزار اول: پاسخ‌های مردم
+// ابزار جواب‌های مردم
 // =====================================
 
 peopleButton.addEventListener("click", () => {
   if (usedTools.has("people")) return;
 
   messageElement.textContent =
-    "آمار واقعی پاسخ‌ها هنوز در دسترس نیست.";
-
+    "هنوز آمار واقعی پاسخ‌ها در دسترس نیست.";
 });
 
 // =====================================
-// ابزار دوم: حذف دو گزینه
+// ابزار حذف دو گزینه
 // =====================================
 
 removeButton.addEventListener("click", () => {
   if (usedTools.has("remove")) return;
+
   if (selectedAnswer !== null) return;
 
   if (coins < 40) {
@@ -423,17 +435,11 @@ removeButton.addEventListener("click", () => {
     ...answersGrid.querySelectorAll("button")
   ];
 
-  const visibleButtons = buttons.filter(
-    button => !button.disabled
-  );
-
-  if (visibleButtons.length < 4) return;
+  if (buttons.length < 4) return;
 
   coins -= 40;
 
-  const toRemove = visibleButtons.slice(2);
-
-  toRemove.forEach(button => {
+  buttons.slice(2).forEach(button => {
     button.disabled = true;
     button.style.opacity = "0.25";
   });
@@ -444,11 +450,11 @@ removeButton.addEventListener("click", () => {
   saveProgress();
 
   messageElement.textContent =
-    "دو گزینه برای تمرکز بیشتر کنار گذاشته شدند.";
+    "دو گزینه کنار گذاشته شدند.";
 });
 
 // =====================================
-// ابزار سوم: شانس مجدد
+// ابزار شانس مجدد
 // =====================================
 
 secondButton.addEventListener("click", () => {
@@ -457,6 +463,7 @@ secondButton.addEventListener("click", () => {
   if (selectedAnswer === null) {
     messageElement.textContent =
       "اول یک گزینه انتخاب کن.";
+
     return;
   }
 
@@ -494,7 +501,12 @@ secondButton.addEventListener("click", () => {
 // =====================================
 
 function exitGame() {
-  messageElement.textContent = "سلیقتو فهمیدم! ❤️";
+  if (isExiting) return;
+
+  isExiting = true;
+
+  messageElement.textContent =
+    "سلیقتو فهمیدم! ❤️";
 
   sessionStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem("returnToInvite");
@@ -502,6 +514,16 @@ function exitGame() {
   setTimeout(() => {
     window.location.href = "./type-users.html";
   }, 1200);
+}
+
+// اتصال دکمه خروج
+
+if (exitButton) {
+  exitButton.addEventListener("click", () => {
+    if (isSaving || isExiting) return;
+
+    exitGame();
+  });
 }
 
 // =====================================
@@ -517,8 +539,7 @@ async function finishGame() {
     }
   }
 
-  questionElement.textContent =
-    "بازی تموم شد! 🎉";
+  questionElement.textContent = "بازی تموم شد! 🎉";
 
   categoryElement.textContent = "نتیجه آزمون";
 
@@ -536,7 +557,7 @@ async function finishGame() {
 }
 
 // =====================================
-// احراز وضعیت کاربر
+// بررسی وضعیت ورود کاربر
 // =====================================
 
 onAuthStateChanged(auth, async (currentUser) => {
@@ -545,23 +566,24 @@ onAuthStateChanged(auth, async (currentUser) => {
   loadProgress();
 
   if (user) {
-    const userRef = doc(db, "users", user.uid);
-    const userSnapshot = await getDoc(userRef);
+    try {
+      const userRef = doc(db, "users", user.uid);
 
-    if (userSnapshot.exists()) {
-      const userData = userSnapshot.data();
+      const userSnapshot = await getDoc(userRef);
 
-      if (userData.isRegistered) {
-        registrationChecked = true;
+      if (userSnapshot.exists()) {
+        const userData = userSnapshot.data();
+
+        if (userData.isRegistered) {
+          registrationChecked = true;
+        }
       }
+
+    } catch (error) {
+      console.error("خطا در دریافت اطلاعات کاربر:", error);
     }
   }
 
   showQuestion();
 });
 
-// =====================================
-// خروج از بازی
-// =====================================
-
-// دکمه خروج در مرحله بعد به HTML اضافه می‌شود.
