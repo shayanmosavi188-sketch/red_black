@@ -355,6 +355,20 @@ async function finishGame() {
   await saveAnswers();
   saveProgress();
 }
+// =====================================
+// انتقال به ثبت‌نام با حفظ مسیر بازگشت
+// =====================================
+
+function goToRegistration() {
+  saveProgress();
+
+  sessionStorage.setItem(
+    "redBlackRegistrationReturn",
+    "invite.html"
+  );
+
+  window.location.href = "./index.html";
+}
 
 // =====================================
 // خروج از بازی
