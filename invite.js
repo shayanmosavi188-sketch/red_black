@@ -12,6 +12,12 @@ import { inviteQuestions } from "./point-invit.js";
 // عناصر صفحه
 // =====================================
 
+
+const profilePercentage =document.getElementById("profilePercentage");
+
+const profileProgressBar =document.getElementById("profileProgressBar");
+
+const profileProgressText =document.getElementById("profileProgressText");
 const myScore = document.getElementById("myScore");
 const myCoins = document.getElementById("myCoins");
 const questionCategory = document.getElementById("questionCategory");
@@ -95,7 +101,6 @@ function loadProgress() {
 // =====================================
 // درصد تکمیل پروفایل
 // =====================================
-
 function updateProfileProgress() {
   const total = inviteQuestions.length;
 
@@ -107,12 +112,18 @@ function updateProfileProgress() {
     (completed / total) * 100
   );
 
-  console.log(
-    `درصد تکمیل پروفایل: ${percentage}%`
-  );
+  profilePercentage.textContent =
+    `${percentage.toLocaleString("fa-IR")}٪`;
+
+  profileProgressBar.style.width =
+    `${percentage}%`;
+
+  profileProgressText.textContent =
+    `${completed.toLocaleString("fa-IR")} از ${total.toLocaleString("fa-IR")} سؤال پاسخ داده شده`;
 
   return percentage;
 }
+
 
 // =====================================
 // به‌روزرسانی اطلاعات نمایشی
