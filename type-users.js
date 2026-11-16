@@ -739,7 +739,12 @@ backButton.addEventListener("click", () => {
 // بررسی ورود
 onAuthStateChanged(auth, user => {
   if (!user) {
-    window.location.href = "login.html";
+    sessionStorage.setItem(
+      "redBlackRegistrationReturn",
+      "type-users.html"
+    );
+
+    window.location.href = "index.html";
     return;
   }
 
