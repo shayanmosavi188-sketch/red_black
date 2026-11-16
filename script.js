@@ -190,7 +190,17 @@ form.addEventListener("submit", async (event) => {
     message.className = "success";
 
     // رفتن به آزمون پروفایل شخصی
-    window.location.href = "type-users.html";
+    const returnPage = sessionStorage.getItem(
+  "redBlackRegistrationReturn"
+);
+
+if (returnPage === "invite.html") {
+  sessionStorage.removeItem("redBlackRegistrationReturn");
+  window.location.href = "./invite.html";
+} else {
+  sessionStorage.removeItem("redBlackRegistrationReturn");
+  window.location.href = "./type-users.html";
+}
 
   } catch (error) {
     message.textContent = error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
