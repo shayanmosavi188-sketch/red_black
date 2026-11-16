@@ -587,3 +587,42 @@ button {
     font-size: 11px;
   }
 }
+.page-header {
+  position: relative;
+}
+
+.invite-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 10px 17px;
+  border-radius: 14px;
+
+  background: linear-gradient(135deg, #c90000, #700000);
+  border: 1px solid #f04b72;
+
+  color: white;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+
+  box-shadow: 0 5px 20px #c9000033;
+  transition: .2s;
+}
+
+.invite-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+}
+
+@media (max-width: 600px) {
+  .invite-button {
+    position: static;
+    margin-bottom: 20px;
+  }
+}
