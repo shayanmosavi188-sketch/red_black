@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+
+  <title>بازی دعوتی | Red Black</title>
+
+  <link rel="stylesheet" href="./invite.css">
+</head>
+
+<body>
+
+  <main class="game-container">
+
+    <header class="game-header">
+      <div>
+        <span>امتیاز شما</span>
+        <strong id="myScore">۰</strong>
+      </div>
+
+      <div class="game-logo">RED <span>BLACK</span></div>
+
+      <div>
+        <span>سکه‌ها</span>
+        <strong id="myCoins">۱۰۰ 🪙</strong>
+      </div>
+    </header>
+
+    <section class="question-card">
+
+      <span class="category-label" id="questionCategory">
+        شخصیت‌شناسی
+      </span>
+
+      <h1 id="questionText">
+        وقتی وارد یک جمع جدید می‌شی، معمولاً چه‌کار می‌کنی؟
+      </h1>
+
+      <p class="question-number" id="questionNumber">
+        سؤال ۱ از ۱۰
+      </p>
+
+    </section>
+
+    <section class="answers-grid" id="answersGrid">
+
+      <button class="answer-option" data-index="0">
+        اول فضا رو بررسی می‌کنم
+      </button>
+
+      <button class="answer-option" data-index="1">
+        سریع سر صحبت رو باز می‌کنم
+      </button>
+
+      <button class="answer-option" data-index="2">
+        منتظر می‌مونم یکی شروع کنه
+      </button>
+
+      <button class="answer-option" data-index="3">
+        با آدم‌های مختلف آشنا می‌شم
+      </button>
+
+    </section>
+
+    <section class="game-tools">
+
+      <button id="peopleAnswers" class="tool-card">
+        <span class="tool-icon">📊</span>
+        <strong>جواب‌های مردم</strong>
+        <small>۲۰ سکه 🪙</small>
+      </button>
+
+      <button id="removeOptions" class="tool-card">
+        <span class="tool-icon">💣</span>
+        <strong>حذف دو گزینه</strong>
+        <small>۴۰ سکه 🪙</small>
+      </button>
+
+      <button id="secondChance" class="tool-card">
+        <span class="tool-icon">✖️</span>
+        <strong>شانس مجدد</strong>
+        <small>۴۰ سکه 🪙</small>
+      </button>
+
+    </section>
+
+    <div id="gameMessage" class="game-message"></div>
+
+    <button id="nextQuestion" class="next-button" hidden>
+      سؤال بعدی
+    </button>
+
+  </main>
+
+  <script type="module" src="./invite.js"></script>
+
+</body>
+</html>
