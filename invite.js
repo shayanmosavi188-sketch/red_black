@@ -3,7 +3,6 @@ import { auth, db } from "./firebase.js";
 import {
   doc,
   getDoc,
-  setDoc,
   updateDoc,
   serverTimestamp
 } from "firebase/firestore";
@@ -92,12 +91,36 @@ function loadProgress() {
 }
 
 // =====================================
+// درصد تکمیل پروفایل
+// =====================================
+
+function updateProfileProgress() {
+  const total = inviteQuestions.length;
+
+  const completed = new Set(
+    answers.map(answer => answer.questionId)
+  ).size;
+
+  const percentage = Math.round(
+    (completed / total) * 100
+  );
+
+  console.log(
+    `درصد تکمیل پروفایل: ${percentage}%`
+  );
+
+  return percentage;
+}
+
+// =====================================
 // به‌روزرسانی اطلاعات نمایشی
 // =====================================
 
 function updateHeader() {
   myScore.textContent = score.toLocaleString("fa-IR");
   myCoins.textContent = `${coins.toLocaleString("fa-IR")} 🪙`;
+
+  updateProfileProgress();
 }
 
 // =====================================
@@ -207,6 +230,7 @@ async function saveAnswers() {
     const profileData = {
       inviteAnswers: answers,
       inviteScore: score,
+      inviteProfileProgress: updateProfileProgress(),
       inviteUpdatedAt: serverTimestamp()
     };
 
@@ -251,7 +275,6 @@ nextQuestion.addEventListener("click", () => {
 peopleAnswers.addEventListener("click", () => {
   gameMessage.textContent =
     "آمار واقعی پاسخ کاربران هنوز در دسترس نیست.";
-
 });
 
 // =====================================
@@ -295,7 +318,6 @@ secondChance.addEventListener("click", () => {
   );
 
   selectedAnswer = null;
-
   usedTools.push("secondChance");
 
   saveProgress();
@@ -305,6 +327,8 @@ secondChance.addEventListener("click", () => {
 
   gameMessage.textContent =
     "حالا می‌تونی دوباره جواب بدی!";
+
+  saveAnswers();
 });
 
 // =====================================
@@ -312,6 +336,8 @@ secondChance.addEventListener("click", () => {
 // =====================================
 
 async function finishGame() {
+  if (gameFinished) return;
+
   gameFinished = true;
 
   questionCategory.textContent = "پایان بازی";
@@ -322,12 +348,11 @@ async function finishGame() {
   answersGrid.innerHTML = "";
 
   gameMessage.textContent =
-    `امتیاز نهایی تو: ${score.toLocaleString("fa-IR")}`;
+    `امتیاز نهایی تو: ${score.toLocaleString("fa-IR")} | تکمیل پروفایل: ${updateProfileProgress()}%`;
 
   nextQuestion.hidden = true;
 
   await saveAnswers();
-
   saveProgress();
 }
 
@@ -342,7 +367,7 @@ exitGame.addEventListener("click", () => {
 });
 
 // =====================================
-// شروع بازی و بررسی ورود کاربر
+// شروع بازی
 // =====================================
 
 loadProgress();
