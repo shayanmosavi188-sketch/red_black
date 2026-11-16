@@ -3,138 +3,30 @@ import { auth, db } from "./firebase.js";
 import {
   doc,
   getDoc,
-  updateDoc
+  setDoc,
+  updateDoc,
+  serverTimestamp
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
+import { inviteQuestions } from "./point-invit.js";
 
 // =====================================
-// مجموعه سؤال‌ها
+// عناصر صفحه
 // =====================================
 
-const questions = [
-  {
-    category: "شخصیت‌شناسی",
-    question: "در یک جمع جدید معمولاً چه‌کار می‌کنی؟",
-    options: [
-      "اول فضا رو بررسی می‌کنم",
-      "سریع سر صحبت رو باز می‌کنم",
-      "منتظر می‌مونم یکی شروع کنه",
-      "با همه ارتباط می‌گیرم"
-    ]
-  },
-  {
-    category: "سبک زندگی",
-    question: "برای یک روز آزاد کدوم رو انتخاب می‌کنی؟",
-    options: [
-      "فیلم و استراحت",
-      "بیرون رفتن",
-      "یادگیری یک چیز جدید",
-      "وقت گذروندن با دوستان"
-    ]
-  },
-  {
-    category: "ویژگی‌های شخصیتی",
-    question: "کدوم ویژگی برات مهم‌تره؟",
-    options: [
-      "صداقت",
-      "شوخ‌طبعی",
-      "مسئولیت‌پذیری",
-      "مهربونی"
-    ]
-  },
-  {
-    category: "ردفلگ",
-    question: "کدوم رفتار رو کمتر تحمل می‌کنی؟",
-    options: [
-      "دروغ گفتن",
-      "بی‌احترامی",
-      "کنترل‌گری",
-      "بی‌توجهی"
-    ]
-  },
-  {
-    category: "شخصیت‌شناسی",
-    question: "وقتی مشکلی پیش میاد چه‌کار می‌کنی؟",
-    options: [
-      "مستقیم حلش می‌کنم",
-      "اول فکر می‌کنم",
-      "با کسی مشورت می‌کنم",
-      "کمی زمان می‌خوام"
-    ]
-  },
-  {
-    category: "سبک زندگی",
-    question: "کدوم برنامه رو بیشتر دوست داری؟",
-    options: [
-      "سفر",
-      "طبیعت‌گردی",
-      "بازی و سرگرمی",
-      "خانه و آرامش"
-    ]
-  },
-  {
-    category: "ویژگی‌های شخصیتی",
-    question: "در تصمیم‌گیری بیشتر به چی توجه می‌کنی؟",
-    options: [
-      "منطق",
-      "احساس",
-      "تجربه",
-      "نظر دیگران"
-    ]
-  },
-  {
-    category: "ردفلگ",
-    question: "کدوم رفتار برات آزاردهنده‌تره؟",
-    options: [
-      "بدقولی",
-      "غرور بیش از حد",
-      "پنهان‌کاری",
-      "قضاوت کردن"
-    ]
-  },
-  {
-    category: "شخصیت‌شناسی",
-    question: "بیشتر چه‌جور آدمی هستی؟",
-    options: [
-      "آروم",
-      "پرانرژی",
-      "درون‌گرا",
-      "اجتماعی"
-    ]
-  },
-  {
-    category: "ویژگی‌های شخصیتی",
-    question: "چه چیزی بیشتر خوشحالت می‌کنه؟",
-    options: [
-      "موفقیت",
-      "تجربه‌های جدید",
-      "آرامش",
-      "ارتباط خوب با دیگران"
-    ]
-  }
-];
-
-// =====================================
-// عناصر HTML
-// =====================================
-
-const scoreElement = document.getElementById("myScore");
-const coinsElement = document.getElementById("myCoins");
-
-const categoryElement = document.getElementById("questionCategory");
-const questionElement = document.getElementById("questionText");
-const numberElement = document.getElementById("questionNumber");
-
+const myScore = document.getElementById("myScore");
+const myCoins = document.getElementById("myCoins");
+const questionCategory = document.getElementById("questionCategory");
+const questionText = document.getElementById("questionText");
+const questionNumber = document.getElementById("questionNumber");
 const answersGrid = document.getElementById("answersGrid");
-const messageElement = document.getElementById("gameMessage");
+const gameMessage = document.getElementById("gameMessage");
 
-const nextButton = document.getElementById("nextQuestion");
-
-const peopleButton = document.getElementById("peopleAnswers");
-const removeButton = document.getElementById("removeOptions");
-const secondButton = document.getElementById("secondChance");
-
-const exitButton = document.getElementById("exitGame");
+const nextQuestion = document.getElementById("nextQuestion");
+const peopleAnswers = document.getElementById("peopleAnswers");
+const removeOptions = document.getElementById("removeOptions");
+const secondChance = document.getElementById("secondChance");
+const exitGame = document.getElementById("exitGame");
 
 // =====================================
 // وضعیت بازی
@@ -144,22 +36,19 @@ let currentQuestion = 0;
 let score = 0;
 let coins = 100;
 
-let selectedAnswer = null;
 let user = null;
-
-let registrationChecked = false;
+let selectedAnswer = null;
 let isSaving = false;
-let isExiting = false;
+let gameFinished = false;
 
 let answers = [];
-
-let usedTools = new Set();
-
-// =====================================
-// ذخیره موقت بازی
-// =====================================
+let usedTools = [];
 
 const STORAGE_KEY = "redBlackInviteProgress";
+
+// =====================================
+// ذخیره و بازیابی پیشرفت
+// =====================================
 
 function saveProgress() {
   const progress = {
@@ -167,7 +56,7 @@ function saveProgress() {
     score,
     coins,
     answers,
-    usedTools: [...usedTools]
+    usedTools
   };
 
   sessionStorage.setItem(
@@ -182,31 +71,33 @@ function loadProgress() {
   if (!saved) return;
 
   try {
-    const data = JSON.parse(saved);
+    const progress = JSON.parse(saved);
 
-    currentQuestion = data.currentQuestion ?? 0;
-    score = data.score ?? 0;
-    coins = data.coins ?? 100;
+    currentQuestion = progress.currentQuestion ?? 0;
+    score = progress.score ?? 0;
+    coins = progress.coins ?? 100;
+    answers = progress.answers ?? [];
+    usedTools = progress.usedTools ?? [];
 
-    answers = data.answers ?? [];
-
-    usedTools = new Set(data.usedTools ?? []);
-
+    if (currentQuestion >= inviteQuestions.length) {
+      currentQuestion = 0;
+      score = 0;
+      coins = 100;
+      answers = [];
+      usedTools = [];
+    }
   } catch (error) {
-    console.error("خطا در بازیابی بازی:", error);
+    console.error("خطا در بازیابی اطلاعات:", error);
   }
 }
 
 // =====================================
-// بروزرسانی امتیاز و سکه
+// به‌روزرسانی اطلاعات نمایشی
 // =====================================
 
 function updateHeader() {
-  scoreElement.textContent =
-    score.toLocaleString("fa-IR");
-
-  coinsElement.textContent =
-    `${coins.toLocaleString("fa-IR")} 🪙`;
+  myScore.textContent = score.toLocaleString("fa-IR");
+  myCoins.textContent = `${coins.toLocaleString("fa-IR")} 🪙`;
 }
 
 // =====================================
@@ -214,20 +105,20 @@ function updateHeader() {
 // =====================================
 
 function showQuestion() {
-  if (currentQuestion >= questions.length) {
+  if (currentQuestion >= inviteQuestions.length) {
     finishGame();
     return;
   }
 
-  const question = questions[currentQuestion];
-
   selectedAnswer = null;
 
-  categoryElement.textContent = question.category;
-  questionElement.textContent = question.question;
+  const question = inviteQuestions[currentQuestion];
 
-  numberElement.textContent =
-    `سؤال ${currentQuestion + 1} از ${questions.length}`;
+  questionCategory.textContent = question.category;
+  questionText.textContent = question.title;
+
+  questionNumber.textContent =
+    `سؤال ${ (currentQuestion + 1).toLocaleString("fa-IR") } از ${inviteQuestions.length.toLocaleString("fa-IR")}`;
 
   answersGrid.innerHTML = "";
 
@@ -235,17 +126,19 @@ function showQuestion() {
     const button = document.createElement("button");
 
     button.className = "answer-option";
-    button.textContent = option;
+    button.dataset.index = index;
+    button.dataset.optionId = option.id;
+    button.textContent = option.text;
 
     button.addEventListener("click", () => {
-      selectAnswer(index, button);
+      selectAnswer(index);
     });
 
     answersGrid.appendChild(button);
   });
 
-  nextButton.hidden = true;
-  messageElement.textContent = "";
+  gameMessage.textContent = "";
+  nextQuestion.hidden = true;
 
   updateHeader();
 }
@@ -254,336 +147,238 @@ function showQuestion() {
 // انتخاب پاسخ
 // =====================================
 
-async function selectAnswer(index, button) {
-  if (
-    selectedAnswer !== null ||
-    isSaving ||
-    isExiting
-  ) return;
+async function selectAnswer(index) {
+  if (selectedAnswer !== null || isSaving || gameFinished) {
+    return;
+  }
 
-  selectedAnswer = index;
-  isSaving = true;
+  const question = inviteQuestions[currentQuestion];
+  const option = question.options[index];
 
-  const question = questions[currentQuestion];
+  if (!option) return;
 
-  answers.push({
-    questionIndex: currentQuestion,
-    question: question.question,
+  selectedAnswer = {
+    questionId: question.id,
     category: question.category,
-    selectedIndex: index,
-    selectedOption: question.options[index],
-    answeredAt: new Date().toISOString()
+    optionId: option.id,
+    optionText: option.text
+  };
+
+  const buttons = answersGrid.querySelectorAll(".answer-option");
+
+  buttons.forEach(button => {
+    button.disabled = true;
+
+    if (button.dataset.optionId === option.id) {
+      button.classList.add("selected");
+    }
   });
 
-  button.classList.add("selected");
+  answers = answers.filter(
+    answer => answer.questionId !== question.id
+  );
 
-  answersGrid.querySelectorAll("button").forEach(item => {
-    item.disabled = true;
-  });
+  answers.push(selectedAnswer);
 
   score += 10;
+
+  gameMessage.textContent = "پاسخت ثبت شد!";
+  nextQuestion.hidden = false;
 
   updateHeader();
   saveProgress();
 
+  await saveAnswers();
+}
+
+// =====================================
+// ذخیره پاسخ‌ها در فایربیس
+// =====================================
+
+async function saveAnswers() {
+  if (!user) return;
+
   try {
-    if (user && registrationChecked) {
-      await saveAnswers();
+    isSaving = true;
+
+    const userRef = doc(db, "users", user.uid);
+    const userSnapshot = await getDoc(userRef);
+
+    const profileData = {
+      inviteAnswers: answers,
+      inviteScore: score,
+      inviteUpdatedAt: serverTimestamp()
+    };
+
+    if (userSnapshot.exists()) {
+      await updateDoc(userRef, profileData);
+    } else {
+      console.warn("پروفایل کاربر در Firestore پیدا نشد.");
     }
 
-    messageElement.textContent = "پاسخت ثبت شد! 🎉";
-    nextButton.hidden = false;
-
   } catch (error) {
-    console.error("خطا در ذخیره پاسخ:", error);
-
-    answers.pop();
-
-    selectedAnswer = null;
-    score -= 10;
-
-    answersGrid.querySelectorAll("button").forEach(item => {
-      item.disabled = false;
-      item.classList.remove("selected");
-    });
-
-    messageElement.textContent =
-      "ذخیره پاسخ انجام نشد. دوباره تلاش کن.";
-
-    saveProgress();
-
+    console.error("خطا در ذخیره پاسخ‌ها:", error);
+    gameMessage.textContent =
+      "ذخیره آنلاین انجام نشد؛ پیشرفت فعلاً روی همین دستگاه باقی می‌ماند.";
   } finally {
     isSaving = false;
   }
 }
 
 // =====================================
-// ذخیره پاسخ‌ها در Firestore
+// سؤال بعدی
 // =====================================
 
-async function saveAnswers() {
-  if (!user) return;
-
-  const userRef = doc(db, "users", user.uid);
-
-  await updateDoc(userRef, {
-    inviteAnswers: answers,
-    inviteScore: score,
-    inviteUpdatedAt: new Date().toISOString()
-  });
-}
-
-// =====================================
-// بررسی ثبت‌نام بعد از سؤال چهارم
-// =====================================
-
-async function checkRegistration() {
-  if (currentQuestion !== 4 || registrationChecked) {
-    return true;
-  }
-
-  saveProgress();
-
-  if (!user) {
-    sessionStorage.setItem("returnToInvite", "true");
-
-    window.location.href = "./index.html";
-    return false;
-  }
-
-  try {
-    const userRef = doc(db, "users", user.uid);
-
-    const userSnapshot = await getDoc(userRef);
-
-    const userData = userSnapshot.exists()
-      ? userSnapshot.data()
-      : {};
-
-    if (!userData.isRegistered) {
-      sessionStorage.setItem("returnToInvite", "true");
-
-      window.location.href = "./index.html";
-      return false;
-    }
-
-    registrationChecked = true;
-
-    await saveAnswers();
-
-    return true;
-
-  } catch (error) {
-    console.error("خطا در بررسی ثبت‌نام:", error);
-
-    messageElement.textContent =
-      "بررسی وضعیت ثبت‌نام انجام نشد.";
-
-    return false;
-  }
-}
-
-// =====================================
-// رفتن به سؤال بعدی
-// =====================================
-
-nextButton.addEventListener("click", async () => {
-  if (
-    selectedAnswer === null ||
-    isSaving ||
-    isExiting
-  ) return;
+nextQuestion.addEventListener("click", () => {
+  if (selectedAnswer === null || isSaving) return;
 
   currentQuestion++;
 
-  if (currentQuestion === 4) {
-    const canContinue = await checkRegistration();
+  saveProgress();
 
-    if (!canContinue) return;
+  if (currentQuestion >= inviteQuestions.length) {
+    finishGame();
+    return;
   }
 
-  saveProgress();
   showQuestion();
 });
 
 // =====================================
-// ابزار جواب‌های مردم
+// ابزار: جواب‌های مردم
 // =====================================
 
-peopleButton.addEventListener("click", () => {
-  if (usedTools.has("people")) return;
+peopleAnswers.addEventListener("click", () => {
+  gameMessage.textContent =
+    "آمار واقعی پاسخ کاربران هنوز در دسترس نیست.";
 
-  messageElement.textContent =
-    "هنوز آمار واقعی پاسخ‌ها در دسترس نیست.";
 });
 
 // =====================================
-// ابزار حذف دو گزینه
+// ابزار: حذف دو گزینه
 // =====================================
 
-removeButton.addEventListener("click", () => {
-  if (usedTools.has("remove")) return;
+removeOptions.addEventListener("click", () => {
+  gameMessage.textContent =
+    "چون این سؤال‌ها سلیقه‌ای هستند، هیچ گزینه‌ای به‌عنوان پاسخ اشتباه حذف نمی‌شود.";
+});
 
-  if (selectedAnswer !== null) return;
+// =====================================
+// ابزار: شانس مجدد
+// =====================================
 
-  if (coins < 40) {
-    messageElement.textContent = "سکه کافی نداری!";
+secondChance.addEventListener("click", () => {
+  if (usedTools.includes("secondChance")) {
+    gameMessage.textContent =
+      "از شانس مجدد قبلاً استفاده کردی.";
     return;
   }
-
-  const buttons = [
-    ...answersGrid.querySelectorAll("button")
-  ];
-
-  if (buttons.length < 4) return;
-
-  coins -= 40;
-
-  buttons.slice(2).forEach(button => {
-    button.disabled = true;
-    button.style.opacity = "0.25";
-  });
-
-  usedTools.add("remove");
-
-  updateHeader();
-  saveProgress();
-
-  messageElement.textContent =
-    "دو گزینه کنار گذاشته شدند.";
-});
-
-// =====================================
-// ابزار شانس مجدد
-// =====================================
-
-secondButton.addEventListener("click", () => {
-  if (usedTools.has("second")) return;
 
   if (selectedAnswer === null) {
-    messageElement.textContent =
-      "اول یک گزینه انتخاب کن.";
-
+    gameMessage.textContent =
+      "اول باید یک گزینه انتخاب کنی.";
     return;
   }
 
   if (coins < 40) {
-    messageElement.textContent = "سکه کافی نداری!";
+    gameMessage.textContent =
+      "سکه کافی نداری!";
     return;
   }
 
   coins -= 40;
+  score = Math.max(0, score - 10);
+
+  answers = answers.filter(
+    answer => answer.questionId !==
+      inviteQuestions[currentQuestion].id
+  );
 
   selectedAnswer = null;
 
-  answers.pop();
-  score = Math.max(0, score - 10);
+  usedTools.push("secondChance");
 
-  answersGrid.querySelectorAll("button").forEach(button => {
-    button.disabled = false;
-    button.classList.remove("selected");
-    button.style.opacity = "1";
-  });
-
-  usedTools.add("second");
-
-  nextButton.hidden = true;
-
-  updateHeader();
   saveProgress();
+  updateHeader();
 
-  messageElement.textContent =
-    "حالا می‌تونی دوباره انتخاب کنی.";
+  showQuestion();
+
+  gameMessage.textContent =
+    "حالا می‌تونی دوباره جواب بدی!";
 });
-
-// =====================================
-// خروج از بازی
-// =====================================
-
-function exitGame() {
-  if (isExiting) return;
-
-  isExiting = true;
-
-  messageElement.textContent =
-    "سلیقتو فهمیدم! ❤️";
-
-  sessionStorage.removeItem(STORAGE_KEY);
-  sessionStorage.removeItem("returnToInvite");
-
-  setTimeout(() => {
-    window.location.href = "./type-users.html";
-  }, 1200);
-}
-
-// اتصال دکمه خروج
-
-if (exitButton) {
-  exitButton.addEventListener("click", () => {
-    if (isSaving || isExiting) return;
-
-    exitGame();
-  });
-}
 
 // =====================================
 // پایان بازی
 // =====================================
 
 async function finishGame() {
-  if (user && registrationChecked) {
-    try {
-      await saveAnswers();
-    } catch (error) {
-      console.error(error);
-    }
-  }
+  gameFinished = true;
 
-  questionElement.textContent = "بازی تموم شد! 🎉";
-
-  categoryElement.textContent = "نتیجه آزمون";
-
-  numberElement.textContent =
-    `${answers.length} پاسخ ثبت شد`;
+  questionCategory.textContent = "پایان بازی";
+  questionText.textContent = "پروفایل سلیقه‌ات تکمیل شد!";
+  questionNumber.textContent =
+    `${answers.length.toLocaleString("fa-IR")} پاسخ ثبت‌شده`;
 
   answersGrid.innerHTML = "";
 
-  messageElement.textContent =
-    "سلیقتو فهمیدم!";
+  gameMessage.textContent =
+    `امتیاز نهایی تو: ${score.toLocaleString("fa-IR")}`;
 
-  nextButton.hidden = true;
+  nextQuestion.hidden = true;
+
+  await saveAnswers();
 
   saveProgress();
 }
 
 // =====================================
-// بررسی وضعیت ورود کاربر
+// خروج از بازی
 // =====================================
+
+exitGame.addEventListener("click", () => {
+  sessionStorage.removeItem(STORAGE_KEY);
+
+  window.location.href = "./type-users.html";
+});
+
+// =====================================
+// شروع بازی و بررسی ورود کاربر
+// =====================================
+
+loadProgress();
+updateHeader();
 
 onAuthStateChanged(auth, async (currentUser) => {
   user = currentUser;
 
-  loadProgress();
-
   if (user) {
     try {
       const userRef = doc(db, "users", user.uid);
+      const snapshot = await getDoc(userRef);
 
-      const userSnapshot = await getDoc(userRef);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
 
-      if (userSnapshot.exists()) {
-        const userData = userSnapshot.data();
+        if (Array.isArray(data.inviteAnswers)) {
+          answers = data.inviteAnswers;
+        }
 
-        if (userData.isRegistered) {
-          registrationChecked = true;
+        if (typeof data.inviteScore === "number") {
+          score = data.inviteScore;
         }
       }
-
     } catch (error) {
-      console.error("خطا در دریافت اطلاعات کاربر:", error);
+      console.error("خطا در دریافت پروفایل:", error);
     }
   }
 
-  showQuestion();
+  updateHeader();
+
+  if (currentQuestion >= inviteQuestions.length) {
+    finishGame();
+  } else {
+    showQuestion();
+  }
 });
+
 
