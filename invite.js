@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase.js";
 import {
   doc,
@@ -26,6 +25,9 @@ const peopleAnswers = document.getElementById("peopleAnswers");
 const removeOptions = document.getElementById("removeOptions");
 const secondChance = document.getElementById("secondChance");
 const exitGame = document.getElementById("exitGame");
+
+const registrationMessage = document.getElementById("registrationMessage");
+const registrationButton = document.getElementById("registrationButton");
 
 // =====================================
 // وضعیت بازی
@@ -260,6 +262,13 @@ nextQuestion.addEventListener("click", () => {
 
   saveProgress();
 
+  // بعد از پاسخ سؤال چهارم، درخواست ثبت‌نام
+  if (currentQuestion === 4 && !user) {
+    registrationMessage.hidden = false;
+    nextQuestion.hidden = true;
+    return;
+  }
+
   if (currentQuestion >= inviteQuestions.length) {
     finishGame();
     return;
@@ -355,6 +364,7 @@ async function finishGame() {
   await saveAnswers();
   saveProgress();
 }
+
 // =====================================
 // انتقال به ثبت‌نام با حفظ مسیر بازگشت
 // =====================================
@@ -381,6 +391,14 @@ exitGame.addEventListener("click", () => {
 });
 
 // =====================================
+// رویداد ثبت‌نام
+// =====================================
+
+registrationButton.addEventListener("click", () => {
+  goToRegistration();
+});
+
+// =====================================
 // شروع بازی
 // =====================================
 
@@ -389,6 +407,9 @@ updateHeader();
 
 onAuthStateChanged(auth, async (currentUser) => {
   user = currentUser;
+  if (user) {
+  registrationMessage.hidden = true;
+  }
 
   if (user) {
     try {
