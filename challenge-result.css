@@ -1,21 +1,35 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
-* {
+/* ===== Red Black | Challenge result =====
+   The two answers in each question are told apart:
+   first card (you) is red-tinted, second card (them) is glass. */
+
+:root {
+  --red: #aa0000;
+  --red-glow: rgba(170, 0, 0, .45);
+  --pink: #ff7a93;
+  --muted: #9a9094;
+  --line: #3a3a3f;
+  --field: rgba(0, 0, 0, .55);
+  --field-line: #2e2e32;
+}
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
 body {
-  font-family: 'Vazirmatn', sans-serif;
-  background:
-    radial-gradient(circle at 50% 0%, #450909 0%, transparent 42%),
-    radial-gradient(circle at 0% 70%, #230707 0%, transparent 35%),
-    #050303;
-  color: #fff;
   min-height: 100vh;
-  padding: 35px 15px 60px;
+  padding: 24px 14px 50px;
+  font-family: 'Vazirmatn', sans-serif;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(170, 0, 0, .38), transparent 55%),
+    #000;
 }
 
 button,
@@ -23,223 +37,231 @@ a {
   font-family: inherit;
 }
 
-.result-container {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 30px;
-  border: 1px solid #484044;
-  border-radius: 38px;
-  background:
-    radial-gradient(circle at 50% 0%, #3b090e 0%, transparent 42%),
-    linear-gradient(145deg, #18090c, #0b0708 65%, #160608);
-  box-shadow:
-    0 25px 80px #000,
-    0 0 55px #b0000020,
-    inset 0 1px 0 #ffffff0b;
-}
-
-/* سربرگ */
-
-.result-header {
-  text-align: center;
-  margin-bottom: 38px;
-  position: relative;
-  padding-top: 12px;
-}
-
-.back-button {
-  position: absolute;
-  right: 0;
-  top: 0;
-  color: #c9b9be;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 700;
-  border: 1px solid #49343a;
-  background: #211216;
-  padding: 9px 16px;
-  border-radius: 12px;
-  transition: 0.25s ease;
-}
-
-.back-button:hover {
-  color: #fff;
-  border-color: #ed2345;
-  background: #35131d;
-}
-
-.brand {
-  color: #fff;
-  font-size: 25px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  margin-bottom: 28px;
-}
-
-.brand span {
-  color: #ff526d;
-}
-
-.result-header h1 {
-  font-size: clamp(26px, 6vw, 38px);
-  font-weight: 900;
-  margin-bottom: 13px;
-  background: linear-gradient(90deg, #fff, #ff526d, #c90032);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.result-header p {
-  color: #b9aeb1;
-  font-size: 14px;
-  line-height: 2;
-}
-
-/* پیام‌ها */
-
-.message-box {
-  background: linear-gradient(145deg, #210c10, #10090b);
-  border: 1px solid #493037;
-  border-radius: 18px;
-  padding: 25px;
-  text-align: center;
-  color: #d2c4c8;
-  margin-bottom: 22px;
-  line-height: 2;
-  box-shadow: 0 12px 30px #00000030;
-}
-
-.error {
-  border-color: #9e2942;
-  color: #ff7189;
-  background: linear-gradient(145deg, #2b0c14, #13080b);
-}
-
 .hidden {
   display: none !important;
 }
 
-/* بازیکنان */
+/* ===== Container ===== */
+
+.result-container {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 26px 18px 22px;
+  border-radius: 32px;
+  background: radial-gradient(circle at 36% 8%, #8a0000 0, #4d0000 26%, #1c0000 56%, #000 92%);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 20px 60px rgba(255, 43, 71, .18);
+}
+
+.result-container::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -30px;
+  left: 50%;
+  width: 420px;
+  max-width: 95%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ffbebe' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: .13;
+}
+
+/* ===== Header ===== */
+
+.result-header {
+  position: relative;
+  margin-bottom: 28px;
+  padding-top: 8px;
+  text-align: center;
+}
+
+.back-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.back-button:hover {
+  color: #fff;
+  border-color: var(--pink);
+}
+
+.brand {
+  margin-bottom: 22px;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.brand span {
+  color: var(--pink);
+}
+
+.result-header h1 {
+  margin-bottom: 10px;
+  font-size: clamp(26px, 6vw, 36px);
+  font-weight: 900;
+  line-height: 1.6;
+  background: linear-gradient(90deg, #fff 35%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.result-header p {
+  font-size: 13px;
+  line-height: 2;
+  color: #c9b4b9;
+}
+
+/* ===== Messages ===== */
+
+.message-box {
+  margin-bottom: 20px;
+  padding: 22px;
+  text-align: center;
+  line-height: 2;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 20px;
+}
+
+.error {
+  color: #ff8fa3;
+  background: rgba(70, 10, 20, .6);
+  border-color: #76283a;
+}
+
+/* ===== Players ===== */
 
 .players-container {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 25px;
-  background: linear-gradient(145deg, #210c10, #10090b);
-  border: 1px solid #573039;
-  border-radius: 25px;
-  padding: 32px 18px;
-  margin-bottom: 38px;
-  box-shadow: inset 0 1px 0 #ffffff08;
+  gap: 18px;
+  margin-bottom: 30px;
+  padding: 26px 12px;
+  background: rgba(0, 0, 0, .4);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 26px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .player-card {
   flex: 1;
-  text-align: center;
   min-width: 0;
+  text-align: center;
 }
 
 .player-avatar {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #e02049, #650014);
-  border: 2px solid #ff6680;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 14px;
-  font-size: 29px;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 12px;
+  font-size: 27px;
   font-weight: 900;
-  box-shadow:
-    0 0 25px #ff174455,
-    inset 0 0 12px #ffffff20;
+  background: linear-gradient(145deg, #d3123a, #6a0000);
+  border: 2px solid var(--pink);
+  border-radius: 50%;
+  box-shadow: 0 0 26px rgba(255, 43, 71, .4);
 }
 
 .player-card h2 {
-  font-size: 16px;
+  margin-bottom: 8px;
+  font-size: 15px;
   font-weight: 800;
-  margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
 
 .player-status {
   display: inline-block;
-  color: #e2cbd1;
-  background: #30151e;
-  border: 1px solid #653044;
-  border-radius: 20px;
-  padding: 6px 13px;
+  padding: 5px 12px;
   font-size: 11px;
   font-weight: 700;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 122, 147, .3);
+  border-radius: 20px;
 }
 
 .versus {
-  color: #ff526d;
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 900;
   font-style: italic;
-  text-shadow: 0 0 18px #ff174466;
+  color: var(--pink);
+  text-shadow: 0 0 18px rgba(255, 43, 71, .6);
 }
 
-/* معرفی نتیجه */
+/* ===== Intro ===== */
 
 .result-intro {
+  margin-bottom: 22px;
   text-align: center;
-  margin-bottom: 28px;
-  padding: 10px;
 }
 
 .result-intro h2 {
-  font-size: 23px;
+  margin-bottom: 8px;
+  font-size: 22px;
   font-weight: 900;
-  margin-bottom: 10px;
-  color: #fff;
 }
 
 .result-intro p {
   font-size: 13px;
-  color: #b9aeb1;
   line-height: 2;
+  color: #c9b4b9;
 }
 
-/* مراحل */
+/* ===== Stages ===== */
 
 .stage-card {
-  background: linear-gradient(145deg, #180c10, #0e080a);
-  border: 1px solid #493037;
-  border-radius: 22px;
+  margin-bottom: 20px;
   overflow: hidden;
-  margin-bottom: 24px;
-  box-shadow: 0 12px 30px #00000030;
+  background: rgba(0, 0, 0, .4);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 24px;
 }
 
 .stage-header {
-  background:
-    radial-gradient(circle at 0% 0%, #50101f, transparent 70%),
-    linear-gradient(100deg, #260a12, #16080c);
-  border-bottom: 1px solid #57303a;
-  padding: 20px 23px;
+  padding: 18px 20px;
+  background: linear-gradient(100deg, rgba(170, 0, 0, .4), rgba(0, 0, 0, .3));
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
 }
 
 .stage-header h3 {
-  font-size: 18px;
+  margin-bottom: 4px;
+  font-size: 17px;
   font-weight: 900;
-  color: #ff6680;
-  margin-bottom: 7px;
+  color: var(--pink);
 }
 
 .stage-header p {
-  color: #b9a4aa;
   font-size: 12px;
   line-height: 1.9;
+  color: #c9b4b9;
 }
 
 .question-item {
-  padding: 23px;
-  border-bottom: 1px solid #39252c;
+  padding: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
 }
 
 .question-item:last-child {
@@ -247,61 +269,69 @@ a {
 }
 
 .question-number {
-  color: #ff526d;
-  font-size: 12px;
-  font-weight: 800;
+  display: inline-block;
   margin-bottom: 10px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 122, 147, .3);
+  border-radius: 20px;
 }
 
 .question-title {
+  margin-bottom: 16px;
   font-size: 14px;
-  line-height: 2.2;
   font-weight: 700;
-  margin-bottom: 17px;
-  color: #fff;
+  line-height: 2.1;
 }
 
 .answers-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 13px;
+  gap: 12px;
 }
 
 .answer-card {
-  background: linear-gradient(145deg, #241116, #170d10);
-  border: 1px solid #493037;
-  border-radius: 15px;
-  padding: 16px;
   min-width: 0;
-  transition: 0.2s ease;
+  padding: 15px;
+  background: var(--field);
+  border: 1.5px solid var(--field-line);
+  border-radius: 18px;
+  transition: border-color .2s ease;
+}
+
+/* first answer = you (red tint), second = them (glass) */
+
+.answer-card:first-child {
+  background: linear-gradient(145deg, rgba(170, 0, 0, .35), rgba(0, 0, 0, .5));
+  border-color: rgba(255, 122, 147, .4);
 }
 
 .answer-card:hover {
-  border-color: #a83250;
-  background: linear-gradient(145deg, #30121a, #1b0b10);
+  border-color: var(--pink);
 }
 
 .answer-label {
-  color: #ff6680;
+  margin-bottom: 8px;
   font-size: 12px;
   font-weight: 800;
-  margin-bottom: 9px;
+  color: var(--pink);
 }
 
 .answer-text {
-  color: #eee1e5;
   font-size: 13px;
-  line-height: 2.1;
+  line-height: 2;
+  color: #f0e4e7;
   overflow-wrap: anywhere;
 }
 
 .decision-item {
-  background:
-    linear-gradient(120deg, #2a0d17aa, #16090d),
-    #16090d;
+  background: linear-gradient(120deg, rgba(170, 0, 0, .18), transparent);
 }
 
-/* پاپ‌آپ واکنشی */
+/* ===== Popup ===== */
 
 .quiz-popup-overlay {
   position: fixed;
@@ -311,15 +341,13 @@ a {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.68);
+  background: rgba(0, 0, 0, .75);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity 0.3s ease,
-    visibility 0.3s ease;
+  transition: opacity .3s ease, visibility .3s ease;
 }
 
 .quiz-popup-overlay.show {
@@ -330,23 +358,17 @@ a {
 
 .quiz-popup {
   width: 100%;
-  max-width: 410px;
-  padding: 32px 24px;
+  max-width: 390px;
+  padding: 32px 22px;
   text-align: center;
-  background:
-    radial-gradient(circle at 50% 0%, #50101f, transparent 75%),
-    linear-gradient(145deg, #1d1114, #0c0c0c);
-  border: 1px solid #ed526d;
-  border-radius: 26px;
+  background: radial-gradient(circle at 50% 0%, #6a0000, #1c0000 60%, #000);
+  border-radius: 28px;
   box-shadow:
-    0 0 25px #ed183544,
-    0 0 75px #ed183522,
-    inset 0 0 25px #ed18350d;
-  transform: scale(0.75) translateY(20px);
+    0 0 0 1.5px rgba(255, 122, 147, .5),
+    0 0 50px rgba(255, 43, 71, .25);
+  transform: scale(.75) translateY(20px);
   opacity: 0;
-  transition:
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.3s ease;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
 }
 
 .quiz-popup-overlay.show .quiz-popup {
@@ -355,23 +377,23 @@ a {
 }
 
 .quiz-popup-emoji {
-  font-size: 60px;
+  margin-bottom: 12px;
+  font-size: 58px;
   line-height: 1.5;
-  margin-bottom: 13px;
   animation: popupEmoji 1.2s ease-in-out infinite;
 }
 
 .quiz-popup-title {
-  color: #ff526d;
-  font-size: 24px;
+  margin-bottom: 10px;
+  font-size: 23px;
   font-weight: 900;
-  margin-bottom: 12px;
+  color: var(--pink);
 }
 
 .quiz-popup-message {
-  color: #e5d5d8;
   font-size: 14px;
-  line-height: 2.2;
+  line-height: 2.1;
+  color: #eadcdf;
 }
 
 @keyframes popupEmoji {
@@ -379,112 +401,10 @@ a {
   100% {
     transform: scale(1);
   }
-
   50% {
     transform: scale(1.12);
   }
 }
-
-/* موبایل */
-
-@media (max-width: 600px) {
-  body {
-    padding: 15px 10px 35px;
-  }
-
-  .result-container {
-    padding: 17px;
-    border-radius: 27px;
-  }
-
-  .result-header {
-    padding-top: 48px;
-    margin-bottom: 30px;
-  }
-
-  .brand {
-    margin-bottom: 22px;
-  }
-
-  .result-header h1 {
-    font-size: 26px;
-  }
-
-  .players-container {
-    gap: 12px;
-    padding: 24px 10px;
-    border-radius: 20px;
-  }
-
-  .player-avatar {
-    width: 60px;
-    height: 60px;
-    font-size: 24px;
-  }
-
-  .player-card h2 {
-    font-size: 14px;
-  }
-
-  .versus {
-    font-size: 20px;
-  }
-
-  .player-status {
-    font-size: 10px;
-    padding: 5px 9px;
-  }
-
-  .stage-header {
-    padding: 17px;
-  }
-
-  .question-item {
-    padding: 17px;
-  }
-
-  .answers-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .answer-card {
-    padding: 14px;
-  }
-
-  .quiz-popup {
-    padding: 27px 19px;
-  }
-
-  .quiz-popup-emoji {
-    font-size: 52px;
-  }
-
-  .quiz-popup-title {
-    font-size: 21px;
-  }
-}
-
-@media (max-width: 360px) {
-  .result-container {
-    padding: 12px;
-  }
-
-  .players-container {
-    gap: 7px;
-  }
-
-  .versus {
-    font-size: 17px;
-  }
-
-  .player-avatar {
-    width: 53px;
-    height: 53px;
-  }
-}
-
-/* کاهش انیمیشن برای تنظیمات دسترس‌پذیری */
 
 @media (prefers-reduced-motion: reduce) {
   .quiz-popup,
@@ -497,4 +417,62 @@ a {
   }
 }
 
+/* ===== Mobile ===== */
+
+@media (max-width: 600px) {
+  body {
+    padding: 10px 8px 34px;
+  }
+
+  .result-container {
+    padding: 18px 12px;
+    border-radius: 28px;
+  }
+
+  .result-header {
+    padding-top: 46px;
+    margin-bottom: 24px;
+  }
+
+  .players-container {
+    gap: 10px;
+    padding: 22px 8px;
+    border-radius: 22px;
+  }
+
+  .player-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 23px;
+  }
+
+  .player-card h2 {
+    font-size: 13px;
+  }
+
+  .versus {
+    font-size: 19px;
+  }
+
+  .stage-header,
+  .question-item {
+    padding: 16px 14px;
+  }
+
+  .answers-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .players-container {
+    gap: 6px;
+  }
+
+  .player-avatar {
+    width: 52px;
+    height: 52px;
+  }
+  }
 
