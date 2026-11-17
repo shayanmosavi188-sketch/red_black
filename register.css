@@ -1,0 +1,494 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+/* ===== Red Black | Registration page =====
+   Look matched to the "today's suggestion" card:
+   deep red radial glow, 32px card, #aa0000 primary button,
+   pink-outline secondary buttons. */
+
+:root {
+  --red: #aa0000;
+  --red-glow: rgba(170, 0, 0, .45);
+  --pink: #ff7a93;
+  --pink-soft: #ff2b47;
+  --text: #ffffff;
+  --muted: #9a9094;
+  --line: #3a3a3f;
+  --field: rgba(0, 0, 0, .6);
+  --field-line: #2e2e32;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: 'Vazirmatn', sans-serif;
+  color: var(--text);
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 14px;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ===== Layout ===== */
+
+.register-wrapper {
+  width: 100%;
+  max-width: 460px;
+}
+
+.register-card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 24px 28px;
+  border-radius: 32px;
+  background: radial-gradient(circle at 36% 24%, #8a0000 0, #4d0000 32%, #1c0000 60%, #000 92%);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 20px 60px rgba(255, 43, 71, .15);
+}
+
+/* ===== Header: brand + progress ===== */
+
+.register-header {
+  margin-bottom: 30px;
+}
+
+.brand {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.brand span {
+  color: var(--pink);
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.progress-info strong {
+  color: var(--pink);
+}
+
+.progress-track {
+  height: 4px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 10px;
+  background: var(--pink);
+  box-shadow: 0 0 12px rgba(255, 122, 147, .6);
+  transition: width .35s ease;
+}
+
+/* ===== Step heading ===== */
+
+.register-step {
+  animation: stepIn .3s ease;
+}
+
+.step-heading {
+  margin-bottom: 26px;
+}
+
+.step-tag {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .4);
+  border: 1px solid rgba(255, 122, 147, .35);
+}
+
+.step-heading h1 {
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.7;
+}
+
+.step-heading p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 2;
+  color: var(--muted);
+}
+
+/* ===== Form fields ===== */
+
+.form-group {
+  margin-bottom: 19px;
+}
+
+.form-group > label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f0dcdf;
+}
+
+.register-card input[type="text"],
+.register-card input[type="tel"],
+.register-card input[type="password"],
+.register-card input[type="number"] {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 16px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.register-card input::placeholder {
+  color: #6f666a;
+  font-weight: 400;
+}
+
+.register-card input:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px rgba(255, 122, 147, .15);
+}
+
+/* prefix wrappers (@ and +98) */
+
+.id-input-wrapper,
+.phone-input-wrapper {
+  display: flex;
+  align-items: center;
+  direction: ltr;
+  height: 54px;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.id-input-wrapper:focus-within,
+.phone-input-wrapper:focus-within {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px rgba(255, 122, 147, .15);
+}
+
+.id-prefix,
+.phone-input-wrapper > span {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 52px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .45);
+  border-right: 1px solid var(--field-line);
+}
+
+.id-input-wrapper input,
+.phone-input-wrapper input {
+  flex: 1;
+  min-width: 0;
+  height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  direction: ltr;
+  text-align: left;
+}
+
+/* age */
+
+.age-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  direction: ltr;
+}
+
+.age-control input {
+  flex: 1;
+  text-align: center;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.age-control input::-webkit-outer-spin-button,
+.age-control input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.age-control button {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .6);
+  border: 1.5px solid var(--pink);
+  border-radius: 16px;
+  transition: transform .15s ease, background .2s ease;
+}
+
+.age-control button:hover {
+  background: rgba(255, 122, 147, .12);
+}
+
+.age-control button:active {
+  transform: scale(.94);
+}
+
+/* gender */
+
+.gender-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gender-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.gender-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.gender-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 92px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--field);
+  border: 1.5px solid var(--field-line);
+  border-radius: 18px;
+  transition: border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.gender-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.gender-option:hover .gender-card {
+  border-color: #5a3a42;
+}
+
+.gender-option input:checked + .gender-card {
+  color: var(--pink);
+  border-color: var(--pink);
+  background: rgba(0, 0, 0, .75);
+  box-shadow: 0 0 22px rgba(255, 43, 71, .18);
+}
+
+.gender-option input:focus-visible + .gender-card {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}
+
+/* ===== Buttons ===== */
+
+.main-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 58px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--red);
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px var(--red-glow);
+  transition: transform .15s ease, filter .2s ease, box-shadow .2s ease;
+}
+
+.main-button:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 10px 28px rgba(170, 0, 0, .6);
+}
+
+.main-button:active {
+  transform: scale(.98);
+}
+
+.main-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.back-button {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.back-button:hover {
+  color: #fff;
+  border-color: #5a3a42;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}
+
+/* ===== Message + footer ===== */
+
+#message {
+  min-height: 22px;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--pink);
+}
+
+#message.success {
+  color: #7ee2a0;
+}
+
+#message.error {
+  color: #ff8fa3;
+}
+
+.register-footer {
+  margin-top: 18px;
+  padding-top: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.register-footer a {
+  margin-right: 4px;
+  font-weight: 800;
+  color: var(--pink);
+  text-decoration: none;
+}
+
+.register-footer a:hover {
+  text-decoration: underline;
+}
+
+/* ===== Motion ===== */
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== Mobile ===== */
+
+@media (max-width: 420px) {
+  body {
+    padding: 12px 10px;
+    align-items: flex-start;
+  }
+
+  .register-card {
+    padding: 22px 18px 24px;
+    border-radius: 28px;
+  }
+
+  .step-heading h1 {
+    font-size: 23px;
+  }
+
+  .gender-card {
+    height: 84px;
+  }
+  }
