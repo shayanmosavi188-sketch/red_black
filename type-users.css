@@ -1,30 +1,32 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
+/* ===== Red Black | Type users (suggestion card) ===== */
+
 :root {
-  --bg: #050303;
-  --card: #100707;
-  --red: #c90000;
-  --red-light: #f04b72;
-  --pink: #e8799a;
-  --text: #ffffff;
-  --muted: #999096;
-  --border: #4a4144;
+  --red: #aa0000;
+  --red-glow: rgba(170, 0, 0, .45);
+  --pink: #ff7a93;
+  --muted: #9a9094;
+  --line: #3a3a3f;
+  --field: rgba(0, 0, 0, .55);
+  --field-line: #2e2e32;
 }
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
 body {
-  font-family: 'Vazirmatn', sans-serif;
-  background:
-    radial-gradient(ellipse at 50% 35%, rgba(135, 0, 0, .22), transparent 55%),
-    #050303;
-  color: var(--text);
   min-height: 100vh;
+  font-family: 'Vazirmatn', sans-serif;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(170, 0, 0, .35), transparent 55%),
+    #000;
 }
 
 button {
@@ -33,58 +35,69 @@ button {
   border: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* ===== Page ===== */
+
 .page-container {
-  width: calc(100% - 36px);
-  max-width: 850px;
-  min-height: calc(100vh - 40px);
-  margin: 20px auto;
-  padding: 35px;
-  background:
-    radial-gradient(ellipse at 25% 12%, rgba(150, 0, 0, .42), transparent 48%),
-    linear-gradient(155deg, #180505, #080303 58%, #030303);
-  border: 2px solid #51464a;
-  border-radius: 48px;
+  width: calc(100% - 24px);
+  max-width: 560px;
+  margin: 12px auto;
+  padding: 26px 20px 28px;
+  border-radius: 32px;
+  background: radial-gradient(circle at 36% 14%, #8a0000 0, #4d0000 30%, #1c0000 60%, #000 92%);
   box-shadow:
-    0 0 65px rgba(170, 0, 0, .13),
-    inset 0 0 45px rgba(130, 0, 0, .08);
-  overflow: hidden;
+    0 0 0 1.5px var(--line),
+    0 20px 60px rgba(255, 43, 71, .18);
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 32px;
-  padding: 15px 5px 25px;
-  border-bottom: 1px solid rgba(255,255,255,.08);
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
 }
 
 .eyebrow {
   display: inline-block;
-  color: var(--pink);
+  margin-bottom: 12px;
+  padding: 4px 14px;
   font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 4px;
-  margin-bottom: 15px;
+  font-weight: 800;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .4);
+  border: 1px solid rgba(255, 122, 147, .35);
+  border-radius: 20px;
 }
 
 .page-header h1 {
-  font-size: 27px;
+  font-size: 26px;
   font-weight: 900;
-  margin-bottom: 12px;
+  line-height: 1.7;
+  background: linear-gradient(90deg, #fff 35%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .page-header p {
-  color: #b7a6aa;
+  margin-top: 6px;
   font-size: 13px;
-  line-height: 2.2;
+  line-height: 2.1;
+  color: #c9b4b9;
 }
 
 .loading,
 .message {
+  padding: 16px;
   text-align: center;
-  padding: 18px;
-  color: var(--pink);
   font-size: 14px;
+  color: var(--pink);
 }
+
+/* ===== Profile card ===== */
 
 #profileContainer {
   animation: appear .45s ease;
@@ -94,187 +107,186 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding: 0 5px;
-  color: var(--pink);
+  margin-bottom: 14px;
+  padding: 0 4px;
   font-size: 12px;
   font-weight: 800;
+  color: var(--pink);
 }
 
 .profile-card {
   position: relative;
-  background:
-    radial-gradient(ellipse at 25% 12%, rgba(160, 0, 0, .48), transparent 48%),
-    linear-gradient(155deg, #260606, #100303 55%, #030303);
-  border: 2px solid #514044;
-  border-radius: 40px;
-  padding: 30px 35px 38px;
-  box-shadow:
-    0 18px 55px rgba(0,0,0,.7),
-    0 0 35px rgba(180,0,0,.10);
-  overflow: hidden;
+  padding: 22px 20px 26px;
+  background: rgba(0, 0, 0, .35);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 28px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
+/* the heart is the hero: gradient outline + soft glow */
+
 .profile-avatar {
-  width: min(100%, 510px);
-  height: 440px;
-  margin: 15px auto 25px;
-  border-radius: 0;
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  position: relative;
+  width: min(100%, 360px);
+  height: 330px;
+  margin: 0 auto 18px;
 }
 
 .profile-avatar::before {
-  content: "♡";
+  content: "";
   position: absolute;
-  font-family: Arial, sans-serif;
-  font-size: clamp(280px, 55vw, 520px);
-  line-height: 1;
-  font-weight: 300;
-  color: transparent;
-  -webkit-text-stroke: 5px rgba(194, 111, 125, .42);
-  text-shadow: 0 0 25px rgba(190, 0, 35, .10);
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-width='1.3' stroke-linejoin='round'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffbebe'/%3E%3Cstop offset='1' stop-color='%23ff2b47'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath stroke='url(%23g)' d='M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: .75;
+  filter: drop-shadow(0 0 18px rgba(255, 43, 71, .45));
 }
 
 .profile-avatar span {
   position: relative;
   z-index: 1;
-  font-size: 65px;
+  font-size: 64px;
   font-weight: 900;
-  color: rgba(255,255,255,.85);
-  text-shadow: 0 0 25px rgba(255,255,255,.25);
+  color: rgba(255, 255, 255, .9);
+  text-shadow: 0 0 25px rgba(255, 122, 147, .45);
 }
 
 .person-info {
+  margin-bottom: 22px;
   text-align: right;
-  margin-bottom: 28px;
 }
 
 .person-info h2 {
-  font-size: 35px;
+  font-size: 34px;
   font-weight: 900;
-  margin-bottom: 8px;
+  line-height: 1.5;
 }
 
 .person-info p {
-  color: #a99da1;
-  font-size: 15px;
-  margin-top: 8px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .person-caption {
   display: inline-block;
-  margin-top: 13px;
-  padding: 8px 14px;
-  border-radius: 20px;
-  background: rgba(70, 10, 25, .65);
-  color: #f08aa3;
+  margin-top: 12px;
+  padding: 7px 14px;
   font-size: 12px;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 122, 147, .25);
+  border-radius: 20px;
 }
 
+/* ===== Similarity ===== */
+
 .similarity-box {
-  background: rgba(15, 8, 9, .78);
-  border: 1px solid #55202d;
-  border-radius: 22px;
-  padding: 23px 20px;
+  margin-bottom: 24px;
+  padding: 20px 18px;
   text-align: center;
-  margin-bottom: 28px;
-  box-shadow: inset 0 0 25px rgba(130,0,0,.08);
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 122, 147, .25);
+  border-radius: 22px;
 }
 
 .similarity-label {
   display: block;
-  color: #e7b5bd;
-  font-size: 14px;
+  font-size: 13px;
+  color: #e7c4ca;
 }
 
 .similarity-box strong {
   display: block;
-  color: var(--pink);
-  font-size: 44px;
+  margin: 8px 0 14px;
+  font-size: 48px;
   font-weight: 900;
-  margin: 10px 0 15px;
+  line-height: 1.3;
+  background: linear-gradient(180deg, #fff, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .progress-track {
-  height: 10px;
-  width: 100%;
-  background: #332528;
+  height: 8px;
+  background: rgba(0, 0, 0, .6);
   border-radius: 20px;
   overflow: hidden;
 }
 
 #similarityBar {
-  width: 0%;
+  width: 0;
   height: 100%;
-  background: linear-gradient(90deg, #a90000, #f04b72);
+  background: linear-gradient(90deg, #aa0000, var(--pink));
   border-radius: 20px;
+  box-shadow: 0 0 12px rgba(255, 122, 147, .6);
   transition: width .8s ease;
 }
 
 .similarity-box p {
-  color: #c5a6ac;
+  margin-top: 12px;
   font-size: 12px;
-  margin-top: 13px;
+  color: #c5a6ac;
 }
 
+/* ===== Sections / chips ===== */
+
 .section {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .section h3,
 .ai-intro h3 {
-  font-size: 17px;
+  margin-bottom: 8px;
+  font-size: 16px;
   font-weight: 800;
-  margin-bottom: 10px;
 }
 
 .section-caption {
+  margin-bottom: 12px;
   font-size: 12px;
-  color: #a99da1;
-  margin-bottom: 14px;
   line-height: 2;
+  color: var(--muted);
 }
 
 #commonFeatures,
 #differentFeatures {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .feature-item {
-  padding: 10px 14px;
-  border-radius: 13px;
-  background: #1b1214;
-  border: 1px solid #443034;
-  color: #eeeeee;
+  padding: 9px 14px;
   font-size: 12px;
+  color: #eee;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
 }
 
 #commonFeatures .feature-item {
-  background: #14251b;
-  border-color: #285d3a;
   color: #9ce5b1;
+  background: rgba(20, 60, 35, .45);
+  border-color: #285d3a;
 }
 
 #differentFeatures .feature-item {
-  background: #291820;
-  border-color: #59303e;
-  color: #ffabb9;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .5);
+  border-color: rgba(255, 122, 147, .35);
 }
 
 .ai-intro {
-  margin-top: 30px;
-  padding: 20px;
+  margin-top: 26px;
+  padding: 18px;
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 122, 147, .25);
   border-radius: 20px;
-  background: linear-gradient(135deg, #281016, #100708);
-  border: 1px solid #652638;
 }
 
 .ai-intro h3 {
@@ -282,16 +294,18 @@ button {
 }
 
 .ai-intro p {
-  color: #e4d5d8;
   font-size: 13px;
   line-height: 2.3;
+  color: #e4d5d8;
 }
+
+/* ===== Buttons ===== */
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 13px;
-  margin-top: 22px;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 #chatButton,
@@ -299,109 +313,108 @@ button {
 #backButton,
 #challengeButton {
   width: 100%;
-  min-height: 62px;
-  padding: 16px;
-  border-radius: 20px;
-  font-size: 15px;
+  min-height: 58px;
+  padding: 14px;
+  font-size: 14px;
   font-weight: 800;
-  transition: .2s ease;
+  border-radius: 18px;
+  transition: transform .15s ease, filter .2s ease, border-color .2s ease;
 }
 
 #chatButton {
-  background: linear-gradient(110deg, #b90000, #e00000);
-  color: white;
-  box-shadow: 0 8px 25px rgba(200,0,0,.28);
-}
-
-#nextButton {
-  background: #090909;
-  color: #c4bec0;
-  border: 1px solid #484044;
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 8px 24px var(--red-glow);
 }
 
 #challengeButton {
-  background: #10090b;
   color: var(--pink);
-  border: 2px solid #b94b6b;
-  box-shadow: 0 5px 20px rgba(220,70,110,.10);
+  background: rgba(0, 0, 0, .6);
+  border: 1.5px solid var(--pink);
+}
+
+#nextButton {
+  color: var(--muted);
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid var(--field-line);
 }
 
 #backButton {
-  margin-top: 17px;
+  margin-top: 14px;
+  color: var(--muted);
   background: transparent;
-  color: #aaa;
-  border: 1px solid #44383c;
+  border: 1px solid var(--field-line);
 }
 
 #chatButton:hover,
+#challengeButton:hover,
 #nextButton:hover,
-#backButton:hover,
-#challengeButton:hover {
+#backButton:hover {
+  filter: brightness(1.2);
   transform: translateY(-2px);
-  filter: brightness(1.15);
 }
 
 #chatButton:active,
+#challengeButton:active,
 #nextButton:active,
-#challengeButton:active {
+#backButton:active {
   transform: scale(.98);
 }
 
-/* دعوت‌های چالش */
+/* ===== Challenge invitations ===== */
 
 #incomingChallengesSection {
-  margin-bottom: 25px;
+  margin-bottom: 22px;
   animation: appear .45s ease;
 }
 
 #incomingChallengesSection .section {
   margin-top: 0;
-  padding: 20px;
-  background: linear-gradient(145deg, #1b080c, #090606);
-  border: 1px solid #652638;
-  border-radius: 23px;
-  box-shadow: 0 10px 35px #00000060;
+  padding: 18px;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 122, 147, .3);
+  border-radius: 22px;
 }
 
 #incomingChallengesSection h2 {
-  font-size: 18px;
+  margin-bottom: 8px;
+  font-size: 17px;
   font-weight: 900;
   color: var(--pink);
-  margin-bottom: 10px;
 }
 
 .challenge-status-message {
-  padding: 12px 14px;
   margin: 12px 0;
-  border-radius: 13px;
-  background: #211719;
-  color: #e9cbd1;
-  border: 1px solid #49232c;
+  padding: 11px 14px;
   font-size: 12px;
   line-height: 2;
+  color: #e9cbd1;
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid #49232c;
+  border-radius: 13px;
 }
 
 .challenge-status-message.success {
-  background: #14251b;
   color: #9ce5b1;
+  background: rgba(20, 60, 35, .45);
   border-color: #285d3a;
 }
 
 .challenge-status-message.error {
-  background: #301319;
   color: #ff9aaa;
+  background: rgba(70, 10, 20, .55);
   border-color: #76283a;
 }
 
 .challenge-invitation-card {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  padding: 17px;
-  margin-top: 13px;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 16px;
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 255, 255, .12);
   border-radius: 18px;
-  background: linear-gradient(135deg, #241016, #10090b);
-  border: 1px solid #713044;
   animation: appear .35s ease;
 }
 
@@ -413,29 +426,27 @@ button {
 
 .challenge-invitation-info::before {
   content: "🎮";
-  width: 45px;
-  height: 45px;
   flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  background: rgba(170, 0, 0, .35);
   border-radius: 14px;
-  background: #401522;
-  font-size: 21px;
 }
 
 .challenge-invitation-info strong {
   display: block;
-  color: #fff;
   font-size: 14px;
   font-weight: 800;
 }
 
 .challenge-invitation-info p {
-  margin-top: 5px;
-  color: #aaa;
+  margin-top: 4px;
   font-size: 11px;
   line-height: 1.9;
+  color: var(--muted);
 }
 
 .challenge-invitation-actions {
@@ -447,28 +458,28 @@ button {
   flex: 1;
   min-width: 0;
   padding: 13px 8px;
-  border-radius: 13px;
   font-size: 12px;
   font-weight: 800;
-  transition: .2s ease;
+  border-radius: 14px;
+  transition: transform .15s ease, filter .2s ease;
 }
 
 .accept-challenge-button {
-  background: linear-gradient(135deg, #c90000, #e00000);
-  color: white;
-  box-shadow: 0 5px 18px rgba(200,0,0,.25);
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 6px 18px var(--red-glow);
 }
 
 .reject-challenge-button {
-  background: #111;
-  color: #bbb;
-  border: 1px solid #51464a;
+  color: var(--muted);
+  background: rgba(0, 0, 0, .6);
+  border: 1px solid var(--field-line);
 }
 
 .accept-challenge-button:hover,
 .reject-challenge-button:hover {
+  filter: brightness(1.2);
   transform: translateY(-2px);
-  filter: brightness(1.15);
 }
 
 .challenge-invitation-actions button:disabled {
@@ -477,22 +488,25 @@ button {
   transform: none;
 }
 
+/* ===== Footer ===== */
+
 .page-footer {
+  margin-top: 30px;
+  padding-top: 18px;
   text-align: center;
-  margin-top: 35px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255,255,255,.08);
-  color: #777;
   font-size: 11px;
   line-height: 2.3;
+  color: #777;
+  border-top: 1px solid rgba(255, 255, 255, .08);
 }
 
 .page-footer p {
-  color: #c94a60;
+  color: var(--pink);
 }
 
-[hidden] {
-  display: none !important;
+button:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
 }
 
 @keyframes appear {
@@ -500,48 +514,41 @@ button {
     opacity: 0;
     transform: translateY(12px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@media (max-width: 600px) {
-  .page-container {
-    width: calc(100% - 20px);
-    min-height: calc(100vh - 20px);
-    margin: 10px auto;
-    padding: 22px 15px 28px;
-    border-radius: 30px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
+}
 
-  .page-header {
-    margin-bottom: 22px;
-    padding-top: 10px;
+/* ===== Mobile ===== */
+
+@media (max-width: 480px) {
+  .page-container {
+    width: calc(100% - 16px);
+    margin: 8px auto;
+    padding: 20px 12px 24px;
+    border-radius: 28px;
   }
 
   .page-header h1 {
     font-size: 22px;
   }
 
-  .page-header p {
-    font-size: 12px;
-  }
-
   .profile-card {
-    padding: 22px 17px 27px;
-    border-radius: 29px;
+    padding: 18px 14px 22px;
   }
 
   .profile-avatar {
-    height: 300px;
-    margin: 5px auto 20px;
-  }
-
-  .profile-avatar::before {
-    font-size: clamp(260px, 75vw, 390px);
-    -webkit-text-stroke-width: 4px;
+    height: 260px;
   }
 
   .profile-avatar span {
@@ -549,80 +556,20 @@ button {
   }
 
   .person-info h2 {
-    font-size: 29px;
-  }
-
-  .person-info p {
-    font-size: 13px;
-  }
-
-  .similarity-box {
-    padding: 19px 14px;
+    font-size: 28px;
   }
 
   #chatButton,
   #nextButton,
   #backButton,
   #challengeButton {
-    min-height: 57px;
+    min-height: 54px;
     font-size: 13px;
-    border-radius: 17px;
   }
 }
 
 @media (max-width: 380px) {
-  .page-header h1 {
-    font-size: 20px;
-  }
-
-  .profile-card {
-    padding: 18px 13px 23px;
-  }
-
-  .profile-avatar {
-    height: 250px;
-  }
-
   .challenge-invitation-actions button {
     font-size: 11px;
-  }
-}
-.page-header {
-  position: relative;
-}
-
-.invite-button {
-  position: absolute;
-  top: 0;
-  right: 0;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 10px 17px;
-  border-radius: 14px;
-
-  background: linear-gradient(135deg, #c90000, #700000);
-  border: 1px solid #f04b72;
-
-  color: white;
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 800;
-
-  box-shadow: 0 5px 20px #c9000033;
-  transition: .2s;
-}
-
-.invite-button:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.2);
-}
-
-@media (max-width: 600px) {
-  .invite-button {
-    position: static;
-    margin-bottom: 20px;
   }
 }
