@@ -1,0 +1,333 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+/* ===== Red Black | Users (home) =====
+   List cards are styled generically (children of #userList / #requestList)
+   because their class names come from users.js. */
+
+:root {
+  --red: #aa0000;
+  --red-glow: rgba(170, 0, 0, .45);
+  --pink: #ff7a93;
+  --muted: #9a9094;
+  --line: #3a3a3f;
+  --field: rgba(0, 0, 0, .55);
+  --field-line: #2e2e32;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 14px 12px;
+  font-family: 'Vazirmatn', sans-serif;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(170, 0, 0, .38), transparent 55%),
+    #000;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ===== Card ===== */
+
+.container {
+  width: 100%;
+  max-width: 560px;
+}
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 18px 22px;
+  border-radius: 32px;
+  background: radial-gradient(circle at 36% 8%, #8a0000 0, #4d0000 26%, #1c0000 56%, #000 92%);
+  box-shadow:
+    0 0 0 1.5px var(--line),
+    0 20px 60px rgba(255, 43, 71, .18);
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -50px;
+  left: 50%;
+  width: 380px;
+  max-width: 95%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ffbebe' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: .13;
+}
+
+.panel > h1 {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.6;
+  background: linear-gradient(90deg, #fff 35%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  margin: 2px 0 22px;
+  font-size: 13px;
+  line-height: 2;
+  color: #c9b4b9;
+}
+
+/* ===== Top shortcuts ===== */
+
+#preferencesBtn,
+#typeUsersBtn {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 11px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 18px;
+  transition: transform .15s ease, filter .2s ease;
+}
+
+#preferencesBtn {
+  color: #fff;
+  background: var(--red);
+  border: none;
+  box-shadow: 0 8px 24px var(--red-glow);
+}
+
+#typeUsersBtn {
+  color: var(--pink);
+  background: rgba(0, 0, 0, .6);
+  border: 1.5px solid var(--pink);
+}
+
+#preferencesBtn:hover,
+#typeUsersBtn:hover {
+  filter: brightness(1.18);
+  transform: translateY(-2px);
+}
+
+#preferencesBtn:active,
+#typeUsersBtn:active {
+  transform: scale(.98);
+}
+
+/* ===== Sections ===== */
+
+.requests-section,
+.suggestions-section {
+  margin-top: 26px;
+}
+
+.requests-section h2,
+.suggestions-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.requests-section h2::before,
+.suggestions-section h2::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--pink);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 43, 71, .8);
+}
+
+#requestLoading,
+#loadingMessage {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, .4);
+  border: 1px dashed var(--field-line);
+  border-radius: 18px;
+}
+
+/* ===== User & request cards (generic) ===== */
+
+.user-list,
+#requestList {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+#userList > :not(p),
+#requestList > :not(p) {
+  padding: 15px;
+  background: rgba(0, 0, 0, .5);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color .2s ease, transform .15s ease;
+}
+
+#userList > :not(p):hover,
+#requestList > :not(p):hover {
+  border-color: rgba(255, 122, 147, .5);
+  transform: translateY(-2px);
+}
+
+#userList h3,
+#requestList h3,
+#userList strong,
+#requestList strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+#userList p,
+#requestList p,
+#userList small,
+#requestList small {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+/* buttons inside cards: outlined pink by default */
+
+#userList button,
+#requestList button {
+  min-height: 42px;
+  margin-top: 10px;
+  margin-inline-end: 8px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pink);
+  background: rgba(0, 0, 0, .6);
+  border: 1.5px solid var(--pink);
+  border-radius: 14px;
+  transition: transform .15s ease, filter .2s ease;
+}
+
+#userList button:hover,
+#requestList button:hover {
+  filter: brightness(1.2);
+  transform: translateY(-1px);
+}
+
+#userList button:disabled,
+#requestList button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* primary actions */
+
+#userList button[class*="accept"],
+#userList button[class*="chat"],
+#userList button[class*="send"],
+#requestList button[class*="accept"],
+#requestList button[class*="chat"] {
+  color: #fff;
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 6px 18px var(--red-glow);
+}
+
+/* secondary / negative actions */
+
+#userList button[class*="reject"],
+#userList button[class*="decline"],
+#userList button[class*="cancel"],
+#requestList button[class*="reject"],
+#requestList button[class*="decline"],
+#requestList button[class*="cancel"] {
+  color: var(--muted);
+  background: rgba(0, 0, 0, .55);
+  border-color: var(--field-line);
+}
+
+/* ===== Status + logout ===== */
+
+#message {
+  min-height: 20px;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--pink);
+}
+
+#message.success {
+  color: #7ee2a0;
+}
+
+#message.error {
+  color: #ff8fa3;
+}
+
+#logoutBtn {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--field-line);
+  border-radius: 16px;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+#logoutBtn:hover {
+  color: #fff;
+  border-color: #6a3a45;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  body {
+    padding: 8px;
+  }
+
+  .panel {
+    padding: 22px 13px 18px;
+    border-radius: 28px;
+  }
+
+  .panel > h1 {
+    font-size: 26px;
+  }
+}
