@@ -6,10 +6,12 @@ import { fileURLToPath } from "url";
 const rootDir = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
+  plugins: [],
+
   build: {
     rollupOptions: {
       input: {
-        main: resolve(rootDir, "preferences.html"),
+        main: resolve(rootDir, "index.html"),
         login: resolve(rootDir, "login.html"),
         users: resolve(rootDir, "users.html"),
         chat: resolve(rootDir, "chat.html"),
