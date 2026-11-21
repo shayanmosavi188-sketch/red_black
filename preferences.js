@@ -1055,7 +1055,9 @@ return reactions[id] || [
 
 "خط قرمز ثبت شد!",
 
-این مورد برات قابل قبول نیست: ${label}
+"خط قرمز ثبت شد!",
+`این مورد برات قابل قبول نیست: ${label}`
+];
 
 ];
 
@@ -1068,7 +1070,7 @@ return reactions[id] || [
 
 "انتخاب جالبی بود!",
 
-${label} به انتخاب‌هات اضافه شد.
+`${label} به انتخاب‌هات اضافه شد.`
 
 ];
 
@@ -1160,14 +1162,13 @@ const progress = Math.round(
 
 
 questionNumber.textContent =
-
-سؤال ${currentQuestion + 1} از ${questions.length};
-
-
-progressPercent.textContent = ${progress}٪;
+  `سؤال ${currentQuestion + 1} از ${questions.length}`;
 
 
-progressFill.style.width = ${progress}%;
+progressPercent.textContent = `${progress}٪`;
+
+
+progressFill.style.width = `${progress}%`;
 
 
 questionCategory.textContent =
