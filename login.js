@@ -30,6 +30,7 @@ form.addEventListener("submit", async (event) => {
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || "ورود ناموفق بود.");
+      window.location.href = "users.html";
     }
 
     await signInWithCustomToken(auth, result.token);
