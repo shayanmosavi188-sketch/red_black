@@ -1,11 +1,15 @@
 import { auth } from "./firebase.js";
 import { signInWithCustomToken } from "firebase/auth";
 
-const form = document.getElementById("loginForm");
-const message = document.getElementById("message");
-const loginBtn = document.getElementById("loginBtn");
+// ==============================
+// تنظیمات
+// ==============================
 
-// صفحه‌هایی که بعد از ورود اجازه داریم کاربر رو به‌طور خودکار بهشون برگردونیم
+const MIN_AGE = 18;
+const MAX_AGE = 120;
+
+// کلیدهایی که با preferences.js و login.js مشترکن
+const QUIZ_PROGRESS_KEY = "redBlackQuizProgress";
 const RETURN_KEY = "redBlackRegistrationReturn";
 
 const ALLOWED_RETURN_PAGES = [
@@ -16,6 +20,87 @@ const ALLOWED_RETURN_PAGES = [
   "users.html"
 ];
 
+// ==============================
+// عناصر صفحه
+// ==============================
+
+const form = document.getElementById("registrationForm");
+const message = document.getElementById("message");
+const submitBtn = document.getElementById("submitBtn");
+
+const stepOne = document.getElementById("stepOne");
+const stepTwo = document.getElementById("stepTwo");
+
+const nextStepBtn = document.getElementById("nextStepBtn");
+const backStepBtn = document.getElementById("backStepBtn");
+
+const currentStep = document.getElementById("currentStep");
+const progressBar = document.getElementById("progressBar");
+
+const ageInput = document.getElementById("age");
+const decreaseAge = document.getElementById("decreaseAge");
+const increaseAge = document.getElementById("increaseAge");
+
+// اعتبارسنجی رو خودمون انجام می‌دیم (فیلدهای مرحله دوم وقتی مخفین،
+// جلوی اعتبارسنجی خود مرورگر رو می‌گیرن)
+form.noValidate = true;
+
+// ==============================
+// توابع کمکی
+// ==============================
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = type || "";
+}
+
+// ارقام فارسی و عربی به انگلیسی و حذف هر چیزی جز رقم
+function normalizePhone(value) {
+  return String(value || "")
+    .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+    .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+    .replace(/\D/g, "");
+}
+
+function normalizeNumber(value) {
+  return Number(
+    String(value || "")
+      .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+      .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+  );
+}
+
+function normalizeUserId(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+}
+
+// فقط فیلدهای همون مرحله رو چک می‌کنه
+function validateStep(section) {
+  for (const input of section.querySelectorAll("input")) {
+    if (!input.checkValidity()) {
+      input.reportValidity();
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// جنسیتی که کاربر توی آزمون انتخاب کرده بود
+function getQuizGender() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUIZ_PROGRESS_KEY));
+
+    return ["male", "female"].includes(saved?.gender) ? saved.gender : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// بعد از ثبت‌نام کجا بره؟
 function getRedirectTarget() {
   try {
     const target = sessionStorage.getItem(RETURN_KEY);
@@ -29,50 +114,150 @@ function getRedirectTarget() {
     console.warn(error);
   }
 
-  return "./users.html";
+  // حساب تازه هنوز آزمون نداده، پس اول می‌ره سراغ آزمون
+  return "./preferences.html";
 }
 
-// ارقام فارسی و عربی به انگلیسی، و حذف فاصله و خط تیره
-function normalizePhone(value) {
-  return String(value || "")
-    .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
-    .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
-    .replace(/\D/g, "");
+// ==============================
+// انتخاب خودکار جنسیت بر اساس آزمون
+// ==============================
+
+const quizGender = getQuizGender();
+
+if (quizGender) {
+  const genderInput = form.querySelector(
+    `input[name="gender"][value="${quizGender}"]`
+  );
+
+  if (genderInput) {
+    genderInput.checked = true;
+  }
 }
 
-function showMessage(text, type) {
-  message.textContent = text;
-  message.className = type || "";
+// ==============================
+// مراحل
+// ==============================
+
+function showStepTwo() {
+  if (!validateStep(stepOne)) return;
+
+  const age = normalizeNumber(ageInput.value);
+
+  if (!Number.isInteger(age) || age < MIN_AGE || age > MAX_AGE) {
+    showMessage(`این اپ فقط برای ${MIN_AGE} سال به بالاست.`, "error");
+    return;
+  }
+
+  const userId = normalizeUserId(document.getElementById("userId").value);
+
+  if (!/^[a-z0-9_]{3,30}$/.test(userId)) {
+    showMessage(
+      "شناسه باید ۳ تا ۳۰ کاراکتر باشه و فقط حروف انگلیسی، عدد و _ داشته باشه.",
+      "error"
+    );
+    return;
+  }
+
+  stepOne.classList.add("hidden");
+  stepTwo.classList.remove("hidden");
+
+  currentStep.textContent = "۲";
+  progressBar.style.width = "100%";
+
+  showMessage("", "");
 }
+
+function showStepOne() {
+  stepTwo.classList.add("hidden");
+  stepOne.classList.remove("hidden");
+
+  currentStep.textContent = "۱";
+  progressBar.style.width = "50%";
+
+  showMessage("", "");
+}
+
+nextStepBtn.addEventListener("click", showStepTwo);
+backStepBtn.addEventListener("click", showStepOne);
+
+// ==============================
+// سن
+// ==============================
+
+increaseAge.addEventListener("click", () => {
+  const age = normalizeNumber(ageInput.value) || MIN_AGE;
+
+  ageInput.value = Math.min(MAX_AGE, age + 1);
+});
+
+decreaseAge.addEventListener("click", () => {
+  const age = normalizeNumber(ageInput.value) || MIN_AGE;
+
+  ageInput.value = Math.max(MIN_AGE, age - 1);
+});
+
+// ==============================
+// ثبت‌نام
+// ==============================
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  // Enter توی مرحله اول فقط باید بره مرحله بعد
+  if (!stepOne.classList.contains("hidden")) {
+    showStepTwo();
+    return;
+  }
+
   showMessage("", "");
-  loginBtn.disabled = true;
+
+  if (!validateStep(stepOne) || !validateStep(stepTwo)) return;
+
+  submitBtn.disabled = true;
 
   let redirecting = false;
 
   try {
     const formData = new FormData(form);
 
-    const phone = normalizePhone(formData.get("phone"));
-    const password = String(formData.get("password") || "");
+    const data = {
+      firstName: String(formData.get("firstName") || "").trim(),
+      userId: normalizeUserId(formData.get("userId")),
+      gender: formData.get("gender"),
+      age: normalizeNumber(formData.get("age")),
+      phone: normalizePhone(formData.get("phone")),
+      password: String(formData.get("password") || "")
+    };
 
-    if (!/^09\d{9}$/.test(phone)) {
+    if (!["male", "female"].includes(data.gender)) {
+      throw new Error("لطفاً جنسیت خود را انتخاب کنید.");
+    }
+
+    if (!Number.isInteger(data.age) || data.age < MIN_AGE || data.age > MAX_AGE) {
+      throw new Error(`این اپ فقط برای ${MIN_AGE} سال به بالاست.`);
+    }
+
+    if (!/^09\d{9}$/.test(data.phone)) {
       throw new Error("شماره موبایل معتبر نیست. مثل 09123456789 وارد کن.");
     }
 
-    if (!password) {
-      throw new Error("رمز عبور رو وارد کن.");
+    if (data.password.length < 8) {
+      throw new Error("رمز عبور باید حداقل ۸ کاراکتر باشه.");
     }
 
-    const response = await fetch("/api/login", {
+    // جنسیت باید با آزمون هماهنگ باشه تا جواب‌هاش حفظ بشه
+    if (quizGender && quizGender !== data.gender) {
+      throw new Error(
+        "جنسیتی که توی آزمون انتخاب کردی با اینجا فرق داره. همون رو انتخاب کن تا جواب‌هات از بین نره."
+      );
+    }
+
+    const response = await fetch("/api/register", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ phone, password })
+      body: JSON.stringify(data)
     });
 
     let result = null;
@@ -80,37 +265,49 @@ form.addEventListener("submit", async (event) => {
     try {
       result = await response.json();
     } catch (parseError) {
-      // سرور جواب JSON نداده (مثلاً صفحه خطا)
+      // سرور جواب JSON نداده
     }
 
     if (!response.ok || !result?.success || !result.token) {
-      throw new Error(result?.message || "ورود ناموفق بود.");
+      throw new Error(result?.message || "ثبت‌نام ناموفق بود.");
     }
 
-    await signInWithCustomToken(auth, result.token);
-
-    showMessage("ورود موفقیت‌آمیز بود.", "success");
-
+    // از اینجا به بعد حساب ساخته شده
     redirecting = true;
+
+    try {
+      await signInWithCustomToken(auth, result.token);
+    } catch (signInError) {
+      console.error("Sign in after register failed:", signInError);
+
+      showMessage(
+        "حساب ساخته شد ولی ورود خودکار انجام نشد. الان می‌بریمت به صفحه‌ی ورود.",
+        "error"
+      );
+
+      setTimeout(() => {
+        window.location.href = "./login.html";
+      }, 2500);
+
+      return;
+    }
+
+    showMessage("ثبت‌نام با موفقیت انجام شد.", "success");
 
     window.location.href = getRedirectTarget();
   } catch (error) {
-    console.error("Login error:", error);
+    console.error("Register error:", error);
 
-    let text = error.message || "خطا در ورود.";
+    let text = error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
 
     if (error instanceof TypeError) {
-      // fetch وقتی اینترنت یا سرور در دسترس نباشه TypeError می‌ده
       text = "اتصال برقرار نشد. اینترنتت رو بررسی کن و دوباره تلاش کن.";
-    } else if (typeof error.code === "string" && error.code.startsWith("auth/")) {
-      // خطای Firebase (پیام‌هاش انگلیسیه)
-      text = "ورود انجام نشد. دوباره تلاش کن.";
     }
 
     showMessage(text, "error");
   } finally {
     if (!redirecting) {
-      loginBtn.disabled = false;
+      submitBtn.disabled = false;
     }
   }
 });
