@@ -5,18 +5,67 @@ const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
 const loginBtn = document.getElementById("loginBtn");
 
+// صفحه‌هایی که بعد از ورود اجازه داریم کاربر رو به‌طور خودکار بهشون برگردونیم
+const RETURN_KEY = "redBlackRegistrationReturn";
+
+const ALLOWED_RETURN_PAGES = [
+  "preferences.html",
+  "invite.html",
+  "profile.html",
+  "type-users.html",
+  "users.html"
+];
+
+function getRedirectTarget() {
+  try {
+    const target = sessionStorage.getItem(RETURN_KEY);
+
+    sessionStorage.removeItem(RETURN_KEY);
+
+    if (ALLOWED_RETURN_PAGES.includes(target)) {
+      return `./${target}`;
+    }
+  } catch (error) {
+    console.warn(error);
+  }
+
+  return "./users.html";
+}
+
+// ارقام فارسی و عربی به انگلیسی، و حذف فاصله و خط تیره
+function normalizePhone(value) {
+  return String(value || "")
+    .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+    .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+    .replace(/\D/g, "");
+}
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = type || "";
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  message.textContent = "";
-  message.className = "";
+  showMessage("", "");
   loginBtn.disabled = true;
+
+  let redirecting = false;
 
   try {
     const formData = new FormData(form);
 
-    const phone = formData.get("phone").trim();
-    const password = formData.get("password");
+    const phone = normalizePhone(formData.get("phone"));
+    const password = String(formData.get("password") || "");
+
+    if (!/^09\d{9}$/.test(phone)) {
+      throw new Error("شماره موبایل معتبر نیست. مثل 09123456789 وارد کن.");
+    }
+
+    if (!password) {
+      throw new Error("رمز عبور رو وارد کن.");
+    }
 
     const response = await fetch("/api/login", {
       method: "POST",
@@ -26,24 +75,42 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify({ phone, password })
     });
 
-    const result = await response.json();
+    let result = null;
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "ورود ناموفق بود.");
-      window.location.href = "users.html";
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // سرور جواب JSON نداده (مثلاً صفحه خطا)
+    }
+
+    if (!response.ok || !result?.success || !result.token) {
+      throw new Error(result?.message || "ورود ناموفق بود.");
     }
 
     await signInWithCustomToken(auth, result.token);
 
-    message.textContent = "ورود موفقیت‌آمیز بود.";
-    message.className = "success";
+    showMessage("ورود موفقیت‌آمیز بود.", "success");
 
-    window.location.href = "users.html";
+    redirecting = true;
 
+    window.location.href = getRedirectTarget();
   } catch (error) {
-    message.textContent = error.message || "خطا در ورود.";
-    message.className = "error";
+    console.error("Login error:", error);
+
+    let text = error.message || "خطا در ورود.";
+
+    if (error instanceof TypeError) {
+      // fetch وقتی اینترنت یا سرور در دسترس نباشه TypeError می‌ده
+      text = "اتصال برقرار نشد. اینترنتت رو بررسی کن و دوباره تلاش کن.";
+    } else if (typeof error.code === "string" && error.code.startsWith("auth/")) {
+      // خطای Firebase (پیام‌هاش انگلیسیه)
+      text = "ورود انجام نشد. دوباره تلاش کن.";
+    }
+
+    showMessage(text, "error");
   } finally {
-    loginBtn.disabled = false;
+    if (!redirecting) {
+      loginBtn.disabled = false;
+    }
   }
 });
