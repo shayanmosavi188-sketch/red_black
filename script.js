@@ -1,220 +1,116 @@
-
 import { auth } from "./firebase.js";
 import { signInWithCustomToken } from "firebase/auth";
 
-// کلید اطلاعات آزمون ذخیره‌شده
-const PREFERENCES_DRAFT_KEY = "redBlackPreferencesDraft";
-
-// خواندن اطلاعات آزمون
-function getPreferencesDraft() {
-  try {
-    const saved = localStorage.getItem(PREFERENCES_DRAFT_KEY);
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-const preferencesDraft = getPreferencesDraft();
-
-// عناصر فرم
-const form = document.getElementById("registrationForm");
+const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
-const submitBtn = document.getElementById("submitBtn");
+const loginBtn = document.getElementById("loginBtn");
 
-// مراحل
-const stepOne = document.getElementById("stepOne");
-const stepTwo = document.getElementById("stepTwo");
+// صفحه‌هایی که بعد از ورود اجازه داریم کاربر رو به‌طور خودکار بهشون برگردونیم
+const RETURN_KEY = "redBlackRegistrationReturn";
 
-const nextStepBtn = document.getElementById("nextStepBtn");
-const backStepBtn = document.getElementById("backStepBtn");
+const ALLOWED_RETURN_PAGES = [
+  "preferences.html",
+  "invite.html",
+  "profile.html",
+  "type-users.html",
+  "users.html"
+];
 
-const currentStep = document.getElementById("currentStep");
-const progressBar = document.getElementById("progressBar");
+function getRedirectTarget() {
+  try {
+    const target = sessionStorage.getItem(RETURN_KEY);
 
-// سن
-const ageInput = document.getElementById("age");
-const decreaseAge = document.getElementById("decreaseAge");
-const increaseAge = document.getElementById("increaseAge");
+    sessionStorage.removeItem(RETURN_KEY);
 
-// انتخاب خودکار جنسیت بر اساس آزمون
-if (
-  preferencesDraft &&
-  ["male", "female"].includes(preferencesDraft.gender)
-) {
-  const genderInput = form.querySelector(
-    `input[name="gender"][value="${preferencesDraft.gender}"]`
-  );
-
-  if (genderInput) {
-    genderInput.checked = true;
+    if (ALLOWED_RETURN_PAGES.includes(target)) {
+      return `./${target}`;
+    }
+  } catch (error) {
+    console.warn(error);
   }
+
+  return "./users.html";
 }
 
-// نمایش مرحله دوم
-function showStepTwo() {
-  if (!form.reportValidity()) return;
-
-  stepOne.classList.add("hidden");
-  stepTwo.classList.remove("hidden");
-
-  currentStep.textContent = "۲";
-  progressBar.style.width = "100%";
-
-  message.textContent = "";
-  message.className = "";
+// ارقام فارسی و عربی به انگلیسی، و حذف فاصله و خط تیره
+function normalizePhone(value) {
+  return String(value || "")
+    .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+    .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+    .replace(/\D/g, "");
 }
 
-// بازگشت به مرحله اول
-function showStepOne() {
-  stepTwo.classList.add("hidden");
-  stepOne.classList.remove("hidden");
-
-  currentStep.textContent = "۱";
-  progressBar.style.width = "50%";
-
-  message.textContent = "";
-  message.className = "";
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = type || "";
 }
 
-// دکمه ادامه
-nextStepBtn.addEventListener("click", showStepTwo);
-
-// دکمه بازگشت
-backStepBtn.addEventListener("click", showStepOne);
-
-// افزایش سن
-increaseAge.addEventListener("click", () => {
-  ageInput.value = Number(ageInput.value || 0) + 1;
-});
-
-// کاهش سن
-decreaseAge.addEventListener("click", () => {
-  const age = Number(ageInput.value || 0);
-
-  if (age > 1) {
-    ageInput.value = age - 1;
-  }
-});
-
-// ثبت‌نام
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  message.textContent = "";
-  message.className = "";
+  showMessage("", "");
+  loginBtn.disabled = true;
 
-  if (!form.reportValidity()) return;
-
-  submitBtn.disabled = true;
-
-  let accountCreated = false;
+  let redirecting = false;
 
   try {
     const formData = new FormData(form);
 
-    const data = {
-      firstName: formData.get("firstName").trim(),
-      userId: formData.get("userId").trim(),
-      gender: formData.get("gender"),
-      age: Number(formData.get("age")),
-      phone: formData.get("phone").trim(),
-      password: formData.get("password")
-    };
+    const phone = normalizePhone(formData.get("phone"));
+    const password = String(formData.get("password") || "");
 
-    if (!["male", "female"].includes(data.gender)) {
-      throw new Error("لطفاً جنسیت خود را انتخاب کنید.");
+    if (!/^09\d{9}$/.test(phone)) {
+      throw new Error("شماره موبایل معتبر نیست. مثل 09123456789 وارد کن.");
     }
 
-    // بررسی هماهنگی جنسیت آزمون و ثبت‌نام
-    if (
-      preferencesDraft &&
-      preferencesDraft.gender !== data.gender
-    ) {
-      throw new Error(
-        "جنسیت انتخاب‌شده در آزمون با فرم ثبت‌نام مطابقت ندارد."
-      );
+    if (!password) {
+      throw new Error("رمز عبور رو وارد کن.");
     }
 
-    // ارسال اطلاعات ثبت‌نام
-    const response = await fetch("/api/register", {
+    const response = await fetch("/api/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify({ phone, password })
     });
 
-    const result = await response.json();
+    let result = null;
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "ثبت‌نام ناموفق بود.");
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // سرور جواب JSON نداده (مثلاً صفحه خطا)
     }
 
-    // ورود به حساب ساخته‌شده
+    if (!response.ok || !result?.success || !result.token) {
+      throw new Error(result?.message || "ورود ناموفق بود.");
+    }
+
     await signInWithCustomToken(auth, result.token);
 
-    accountCreated = true;
+    showMessage("ورود موفقیت‌آمیز بود.", "success");
 
-    // ذخیره پاسخ‌های آزمون در Firestore
-    if (preferencesDraft) {
-      const idToken = await auth.currentUser.getIdToken();
+    redirecting = true;
 
-      const preferencesResponse = await fetch("/api/preferences", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${idToken}`
-        },
-        body: JSON.stringify({
-          myType: preferencesDraft.myType,
-          myRedFlags: preferencesDraft.myRedFlags,
-          preferenceDetails: preferencesDraft.preferenceDetails
-        })
-      });
-
-      const preferencesResult = await preferencesResponse.json();
-
-      if (!preferencesResponse.ok || !preferencesResult.success) {
-        throw new Error(
-          preferencesResult.message ||
-          "حساب ساخته شد، اما ذخیره پاسخ‌های آزمون ناموفق بود."
-        );
-      }
-
-      // پاک کردن اطلاعات موقت فقط پس از ذخیره موفق
-      localStorage.removeItem(PREFERENCES_DRAFT_KEY);
-    }
-
-    message.textContent = "ثبت‌نام با موفقیت انجام شد.";
-    message.className = "success";
-
-    // رفتن به آزمون پروفایل شخصی
-    const returnPage = sessionStorage.getItem(
-  "redBlackRegistrationReturn"
-);
-
-if (returnPage === "invite.html") {
-  sessionStorage.removeItem("redBlackRegistrationReturn");
-  window.location.href = "./invite.html";
-} else {
-  sessionStorage.removeItem("redBlackRegistrationReturn");
-  window.location.href = "./type-users.html";
-}
-
+    window.location.href = getRedirectTarget();
   } catch (error) {
-    message.textContent = error.message || "خطا در ثبت‌نام. دوباره تلاش کنید.";
-    message.className = "error";
+    console.error("Login error:", error);
 
-    if (accountCreated) {
-      submitBtn.disabled = true;
-    } else {
-      submitBtn.disabled = false;
+    let text = error.message || "خطا در ورود.";
+
+    if (error instanceof TypeError) {
+      // fetch وقتی اینترنت یا سرور در دسترس نباشه TypeError می‌ده
+      text = "اتصال برقرار نشد. اینترنتت رو بررسی کن و دوباره تلاش کن.";
+    } else if (typeof error.code === "string" && error.code.startsWith("auth/")) {
+      // خطای Firebase (پیام‌هاش انگلیسیه)
+      text = "ورود انجام نشد. دوباره تلاش کن.";
     }
 
+    showMessage(text, "error");
   } finally {
-    if (!accountCreated) {
-      submitBtn.disabled = false;
+    if (!redirecting) {
+      loginBtn.disabled = false;
     }
   }
 });
