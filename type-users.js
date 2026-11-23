@@ -489,7 +489,7 @@ async function handleChat() {
       JSON.stringify(selectedUser)
     );
 
-    window.location.href = "login.html";
+    window.location.href = "chat.html";
 
   } catch (error) {
     showActionError(error);
