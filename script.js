@@ -49,6 +49,24 @@ form.noValidate = true;
 // توابع کمکی
 // ==============================
 
+// موقت: ورود فایربیس فقط تلاشیه و بیشتر از ۳ ثانیه صبر نمی‌کنه.
+// ورود اصلی با کوکی نشست انجام شده؛ وقتی همه‌ی صفحه‌ها از فایربیس
+// سمت مرورگر جدا شدن، این تابع و ایمپورت‌های بالاش حذف می‌شن.
+async function tryFirebaseSignIn(token) {
+  if (!token) return;
+
+  try {
+    await Promise.race([
+      signInWithCustomToken(auth, token),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), 3000)
+      )
+    ]);
+  } catch (error) {
+    console.warn("Firebase sign-in skipped:", error.message);
+  }
+}
+
 function showMessage(text, type) {
   message.textContent = text;
   message.className = type || "";
@@ -268,29 +286,15 @@ form.addEventListener("submit", async (event) => {
       // سرور جواب JSON نداده
     }
 
-    if (!response.ok || !result?.success || !result.token) {
+    if (!response.ok || !result?.success) {
       throw new Error(result?.message || "ثبت‌نام ناموفق بود.");
     }
 
-    // از اینجا به بعد حساب ساخته شده
+    // از اینجا به بعد حساب ساخته شده و کوکی نشست هم گذاشته شده
     redirecting = true;
 
-    try {
-      await signInWithCustomToken(auth, result.token);
-    } catch (signInError) {
-      console.error("Sign in after register failed:", signInError);
-
-      showMessage(
-        "حساب ساخته شد ولی ورود خودکار انجام نشد. الان می‌بریمت به صفحه‌ی ورود.",
-        "error"
-      );
-
-      setTimeout(() => {
-        window.location.href = "./login.html";
-      }, 2500);
-
-      return;
-    }
+    // موقت: تا وقتی همه‌ی صفحه‌ها بدون فایربیس نشدن
+    await tryFirebaseSignIn(result.token);
 
     showMessage("ثبت‌نام با موفقیت انجام شد.", "success");
 
@@ -311,4 +315,3 @@ form.addEventListener("submit", async (event) => {
     }
   }
 });
-
