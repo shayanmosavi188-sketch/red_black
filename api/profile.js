@@ -1,5 +1,5 @@
-
-import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+import { adminDb } from "../lib/firebaseAdmin.js";
+import { requireUid } from "../lib/session.js";
 import { getFeatureCode } from "../feature-codes.js";
 
 export default async function handler(req, res) {
@@ -11,19 +11,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    const authorization = req.headers.authorization || "";
+    // احراز هویت با کوکی نشست (اگه وارد نشده باشه، خودش ۴۰۱ می‌ده)
+    const uid = requireUid(req, res);
 
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "ابتدا وارد حساب کاربری شو."
-      });
-    }
+    if (!uid) return;
 
-    const idToken = authorization.slice(7);
-    const decodedToken = await adminAuth.verifyIdToken(idToken);
-
-    const userRef = adminDb.collection("users").doc(decodedToken.uid);
+    const userRef = adminDb.collection("users").doc(uid);
     const userSnapshot = await userRef.get();
 
     if (!userSnapshot.exists) {
@@ -64,7 +57,7 @@ export default async function handler(req, res) {
         !Array.isArray(myProfile[category]) ||
         myProfile[category].length > 24 ||
         !myProfile[category].every(
-          item =>
+          (item) =>
             typeof item === "string" &&
             item.trim().length > 0 &&
             item.length <= 100
@@ -77,7 +70,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const validDetails = profileDetails.every(item => {
+    const validDetails = profileDetails.every((item) => {
       if (
         !item ||
         typeof item !== "object" ||
@@ -94,13 +87,9 @@ export default async function handler(req, res) {
         return false;
       }
 
-      const expectedCode = getFeatureCode(
-        item.category,
-        item.optionId
-      );
+      const expectedCode = getFeatureCode(item.category, item.optionId);
 
-      return expectedCode !== null &&
-        expectedCode === item.featureId;
+      return expectedCode !== null && expectedCode === item.featureId;
     });
 
     if (!validDetails) {
@@ -118,7 +107,7 @@ export default async function handler(req, res) {
       interests: myProfile.interests
     };
 
-    const savedDetails = profileDetails.map(item => ({
+    const savedDetails = profileDetails.map((item) => ({
       questionId: item.questionId,
       category: item.category,
       optionId: item.optionId,
@@ -140,7 +129,6 @@ export default async function handler(req, res) {
       success: true,
       message: "پروفایلت با موفقیت ذخیره شد."
     });
-
   } catch (error) {
     console.error("Profile API error:", error);
 
@@ -150,5 +138,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
-       
