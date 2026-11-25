@@ -1,6 +1,4 @@
-import { auth, db } from "./firebase.js";
-import { doc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser } from "./auth-client.js";
 
 // ==============================
 // مجموعه سؤال‌ها
@@ -485,23 +483,6 @@ function getOptionReaction(question, id, label) {
 }
 
 // ==============================
-// احراز هویت
-// ==============================
-
-function waitForAuth() {
-  return new Promise((resolve, reject) => {
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      user => {
-        unsubscribe();
-        resolve(user);
-      },
-      reject
-    );
-  });
-}
-
-// ==============================
 // نمایش خطا
 // ==============================
 
@@ -644,7 +625,8 @@ backButton.addEventListener("click", () => {
 
 async function initializeQuiz() {
   try {
-    currentUser = await waitForAuth();
+    // کاربر وارد‌شده از روی کوکی نشست (بدون فایربیس سمت مرورگر)
+    currentUser = await getCurrentUser();
 
     const saved = loadProgress();
 
@@ -656,13 +638,7 @@ async function initializeQuiz() {
         console.warn(error);
       }
 
-      const userSnapshot = await getDoc(doc(db, "users", currentUser.uid));
-
-      if (!userSnapshot.exists()) {
-        throw new Error("اطلاعات حساب کاربری پیدا نشد.");
-      }
-
-      currentGender = userSnapshot.data().gender;
+      currentGender = currentUser.gender;
 
       if (!Object.prototype.hasOwnProperty.call(questionSets, currentGender)) {
         throw new Error("جنسیت حساب کاربری معتبر نیست.");
@@ -717,7 +693,7 @@ async function savePreferences() {
   if (isSaving) return;
 
   try {
-    currentUser = auth.currentUser || (await waitForAuth());
+    currentUser = currentUser || (await getCurrentUser());
 
     if (!currentUser) {
       throw new Error("ابتدا وارد حساب کاربری شو.");
@@ -752,13 +728,11 @@ async function savePreferences() {
       });
     });
 
-    const idToken = await currentUser.getIdToken();
-
     const response = await fetch("/api/preferences", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         myType,
@@ -771,10 +745,33 @@ async function savePreferences() {
       })
     });
 
-    const result = await response.json();
+    let result = null;
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "ذخیره اطلاعات ناموفق بود.");
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // سرور جواب JSON نداده
+    }
+
+    if (response.status === 401) {
+      // نشست تموم شده؛ جواب‌ها حفظ می‌شن و بعد از ورود ادامه پیدا می‌کنن
+      persistProgress();
+
+      try {
+        sessionStorage.setItem(RETURN_KEY, "preferences.html");
+      } catch (storageError) {
+        console.warn(storageError);
+      }
+
+      setTimeout(() => {
+        window.location.href = "./login.html";
+      }, 2000);
+
+      throw new Error("نشستت تموم شده. دوباره وارد شو؛ جواب‌هات حفظ شدن.");
+    }
+
+    if (!response.ok || !result?.success) {
+      throw new Error(result?.message || "ذخیره اطلاعات ناموفق بود.");
     }
 
     clearProgress();
@@ -856,4 +853,3 @@ function showResult(typeAnswers, redFlagAnswers) {
 // ==============================
 
 initializeQuiz();
-
