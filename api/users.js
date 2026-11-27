@@ -1,19 +1,21 @@
+import { adminDb } from "../lib/firebaseAdmin.js";
+import { requireUid } from "../lib/session.js";
 
-import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+// حداکثر تعداد کاربرهایی که توی یه درخواست برگردونده می‌شن
+// (بدون این حد، با زیاد شدن کاربرها هر درخواست کل دیتابیس رو می‌خونه)
+const MAX_USERS = 500;
 
 function getProfileDetails(data) {
   const preferences = data.preferenceDetails || {};
 
-  const type = Array.isArray(preferences.type)
-    ? preferences.type
-    : [];
+  const type = Array.isArray(preferences.type) ? preferences.type : [];
 
   const redFlags = Array.isArray(preferences.redFlags)
     ? preferences.redFlags
     : [];
 
   return [
-    ...type.map(item => ({
+    ...type.map((item) => ({
       questionId: item.questionId,
       optionId: item.optionId,
       category: "type",
@@ -21,34 +23,23 @@ function getProfileDetails(data) {
       label: item.label
     })),
 
-    ...redFlags.map(item => ({
+    ...redFlags.map((item) => ({
       questionId: item.questionId,
       optionId: item.optionId,
       category: "redFlag",
       code: item.code || null,
       label: item.label
     }))
-  ].filter(item =>
-    typeof item.label === "string" &&
-    item.label.length > 0
-  );
+  ].filter((item) => typeof item.label === "string" && item.label.length > 0);
 }
 
 function getProfile(data) {
   const profile = data.myProfile || {};
 
   return {
-    personality: Array.isArray(profile.personality)
-      ? profile.personality
-      : [],
-
-    style: Array.isArray(profile.style)
-      ? profile.style
-      : [],
-
-    interests: Array.isArray(profile.interests)
-      ? profile.interests
-      : []
+    personality: Array.isArray(profile.personality) ? profile.personality : [],
+    style: Array.isArray(profile.style) ? profile.style : [],
+    interests: Array.isArray(profile.interests) ? profile.interests : []
   };
 }
 
@@ -67,6 +58,8 @@ function formatUser(doc) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   if (req.method !== "GET") {
     return res.status(405).json({
       success: false,
@@ -75,27 +68,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    const authorization = req.headers.authorization || "";
+    // احراز هویت با کوکی نشست (اگه وارد نشده باشه، خودش ۴۰۱ می‌ده)
+    const uid = requireUid(req, res);
 
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "ابتدا وارد حساب کاربری شوید."
-      });
-    }
+    if (!uid) return;
 
-    const idToken = authorization.slice(7);
-    const decodedToken = await adminAuth.verifyIdToken(idToken);
+    // سند خود کاربر رو مستقیم می‌خونیم (نه با گشتن بین همه‌ی سندها)
+    const currentDoc = await adminDb.collection("users").doc(uid).get();
 
-    const snapshot = await adminDb
-      .collection("users")
-      .get();
-
-    const currentDoc = snapshot.docs.find(
-      doc => doc.id === decodedToken.uid
-    );
-
-    if (!currentDoc) {
+    if (!currentDoc.exists) {
       return res.status(404).json({
         success: false,
         message: "پروفایل شما پیدا نشد."
@@ -104,10 +85,16 @@ export default async function handler(req, res) {
 
     const currentUser = formatUser(currentDoc);
 
+    const snapshot = await adminDb
+      .collection("users")
+      .limit(MAX_USERS + 1)
+      .get();
+
     const users = snapshot.docs
-      .filter(doc => doc.id !== decodedToken.uid)
+      .filter((doc) => doc.id !== uid)
+      .slice(0, MAX_USERS)
       .map(formatUser)
-      .filter(user => user.profileDetails.length > 0);
+      .filter((user) => user.profileDetails.length > 0);
 
     return res.status(200).json({
       success: true,
@@ -115,7 +102,6 @@ export default async function handler(req, res) {
       myProfileDetails: currentUser.profileDetails,
       users
     });
-
   } catch (error) {
     console.error("Users API error:", error);
 
@@ -125,4 +111,3 @@ export default async function handler(req, res) {
     });
   }
 }
-
