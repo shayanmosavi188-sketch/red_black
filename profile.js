@@ -1,7 +1,4 @@
-
-import { auth, db } from "./firebase.js";
-import { doc, getDoc } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
 import { getFeatureCode } from "./feature-codes.js";
 
 const questionSets = {
@@ -366,24 +363,6 @@ const backBtn = document.getElementById("backBtn");
 const nextBtn = document.getElementById("nextBtn");
 const message = document.getElementById("message");
 
-function waitForAuth() {
-  return new Promise((resolve, reject) => {
-    let unsubscribe = () => {};
-
-    unsubscribe = onAuthStateChanged(
-      auth,
-      user => {
-        unsubscribe();
-        resolve(user);
-      },
-      error => {
-        unsubscribe();
-        reject(error);
-      }
-    );
-  });
-}
-
 function getSectionName(category) {
   const names = {
     personality: "شخصیت من",
@@ -482,23 +461,14 @@ backBtn.addEventListener("click", () => {
 
 async function initializeQuiz() {
   try {
-    currentUser = await waitForAuth();
+    currentUser = await getCurrentUser();
 
     if (!currentUser) {
-      throw new Error(
-        "برای تکمیل پروفایل ابتدا وارد حساب کاربری شو."
-      );
+      window.location.replace("./login.html");
+      return;
     }
 
-    const userSnapshot = await getDoc(
-      doc(db, "users", currentUser.uid)
-    );
-
-    if (!userSnapshot.exists()) {
-      throw new Error("اطلاعات حساب کاربری پیدا نشد.");
-    }
-
-    currentGender = userSnapshot.data().gender;
+    currentGender = currentUser.gender;
 
     if (!questionSets[currentGender]) {
       throw new Error("جنسیت حساب کاربری معتبر نیست.");
@@ -527,14 +497,6 @@ async function saveProfile() {
   if (isSaving) return;
 
   try {
-    const user = currentUser || await waitForAuth();
-
-    if (!user) {
-      throw new Error("ابتدا وارد حساب کاربری شو.");
-    }
-
-    currentUser = user;
-
     const profile = {
       gender: currentGender,
       personality: [],
@@ -568,13 +530,10 @@ async function saveProfile() {
     backBtn.disabled = true;
     nextBtn.textContent = "در حال ذخیره...";
 
-    const idToken = await user.getIdToken();
-
-    const response = await fetch("/api/profile", {
+    const response = await apiFetch("/api/profile", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         myProfile: profile,
