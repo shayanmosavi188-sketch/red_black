@@ -1,6 +1,4 @@
-
-import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
 
 // عناصر صفحه
 const loadingMessage = document.getElementById("loadingMessage");
@@ -50,6 +48,15 @@ const ALL_FEATURE_CODES = Array.from(
   { length: 54 },
   (_, index) => `T${String(index + 1).padStart(2, "0")}`
 );
+
+// خوندن امن جواب JSON
+async function readJson(response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    return null;
+  }
+}
 
 // نمایش پیام دعوت‌ها
 function showChallengeStatus(text, type = "") {
@@ -262,18 +269,13 @@ function showProfile(index) {
 }
 
 // دریافت جدول وزن‌ها
-async function loadRankingWeights(token) {
-  const response = await fetch("/api/matching/ranking", {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  });
+async function loadRankingWeights() {
+  const response = await apiFetch("/api/matching/ranking");
+  const result = await readJson(response);
 
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
+  if (!response.ok || !result?.success) {
     throw new Error(
-      result.message || "دریافت جدول رتبه‌بندی ناموفق بود."
+      result?.message || "دریافت جدول رتبه‌بندی ناموفق بود."
     );
   }
 
@@ -291,28 +293,22 @@ async function loadRankingWeights(token) {
 }
 
 // دریافت کاربران
-async function loadProfiles(user) {
+async function loadProfiles() {
   try {
     loadingMessage.textContent =
       "داریم آدم‌های هم‌سلیقه رو پیدا می‌کنیم... 🔍";
 
-    const token = await user.getIdToken();
-
     // دریافت جدول رتبه‌بندی و کاربران
     const [usersResponse] = await Promise.all([
-      fetch("/api/users", {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      }),
-      loadRankingWeights(token)
+      apiFetch("/api/users"),
+      loadRankingWeights()
     ]);
 
-    const result = await usersResponse.json();
+    const result = await readJson(usersResponse);
 
-    if (!usersResponse.ok || !result.success) {
+    if (!usersResponse.ok || !result?.success) {
       throw new Error(
-        result.message || "دریافت اطلاعات ناموفق بود."
+        result?.message || "دریافت اطلاعات ناموفق بود."
       );
     }
 
@@ -398,13 +394,10 @@ async function submitMatchingEvent(targetId, decision) {
     throw new Error("شناسه کاربر پیدا نشد.");
   }
 
-  const token = await currentUser.getIdToken();
-
-  const response = await fetch("/api/matching/event", {
+  const response = await apiFetch("/api/matching/event", {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
+      "Content-Type": "application/json"
     },
     body: JSON.stringify({
       targetId,
@@ -412,11 +405,11 @@ async function submitMatchingEvent(targetId, decision) {
     })
   });
 
-  const result = await response.json();
+  const result = await readJson(response);
 
-  if (!response.ok || !result.success) {
+  if (!response.ok || !result?.success) {
     throw new Error(
-      result.message || "ثبت رویداد ناموفق بود."
+      result?.message || "ثبت رویداد ناموفق بود."
     );
   }
 
@@ -608,19 +601,12 @@ async function loadIncomingChallenges() {
   incomingChallengesList.replaceChildren();
 
   try {
-    const token = await currentUser.getIdToken();
+    const response = await apiFetch("/api/challenge/incoming");
+    const result = await readJson(response);
 
-    const response = await fetch("/api/challenge/incoming", {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
+    if (!response.ok || !result?.success) {
       throw new Error(
-        result.message || "دریافت دعوت‌ها ناموفق بود."
+        result?.message || "دریافت دعوت‌ها ناموفق بود."
       );
     }
 
@@ -671,13 +657,10 @@ async function respondToChallenge(
         : "در حال رد دعوت..."
     );
 
-    const token = await currentUser.getIdToken();
-
-    const response = await fetch("/api/challenge/respond", {
+    const response = await apiFetch("/api/challenge/respond", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         challengeId,
@@ -685,11 +668,11 @@ async function respondToChallenge(
       })
     });
 
-    const result = await response.json();
+    const result = await readJson(response);
 
-    if (!response.ok || !result.success) {
+    if (!response.ok || !result?.success) {
       throw new Error(
-        result.message || "ثبت پاسخ ناموفق بود."
+        result?.message || "ثبت پاسخ ناموفق بود."
       );
     }
 
@@ -736,9 +719,23 @@ backButton.addEventListener("click", () => {
   window.location.href = "users.html";
 });
 
-// بررسی ورود
-onAuthStateChanged(auth, user => {
-  if (!user) {
+// شروع صفحه: بررسی ورود با کوکی نشست (بدون فایربیس سمت مرورگر)
+async function initializePage() {
+  try {
+    currentUser = await getCurrentUser();
+  } catch (error) {
+    // مشکل شبکه یا سرور؛ کاربر رو به‌اشتباه به ثبت‌نام نمی‌فرستیم
+    loadingMessage.textContent = "";
+
+    message.textContent =
+      error.message || "خطا در اتصال به سرور.";
+
+    message.className = "message error";
+
+    return;
+  }
+
+  if (!currentUser) {
     sessionStorage.setItem(
       "redBlackRegistrationReturn",
       "type-users.html"
@@ -748,10 +745,9 @@ onAuthStateChanged(auth, user => {
     return;
   }
 
-  currentUser = user;
-
-  loadProfiles(user);
+  loadProfiles();
   loadIncomingChallenges();
-});
+}
 
+initializePage();
 
