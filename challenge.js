@@ -1,6 +1,4 @@
-
-import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
 
 // عناصر صفحه
 const myAvatar = document.getElementById("myAvatar");
@@ -70,10 +68,10 @@ function loadCurrentUser(user) {
   currentUser = user;
 
   myName.textContent =
-    user.displayName || "تو";
+    user.firstName || "تو";
 
   myAvatar.textContent =
-    user.displayName?.charAt(0) || "R";
+    user.firstName?.charAt(0) || "R";
 }
 
 // ارسال دعوت واقعی به سرور
@@ -94,26 +92,28 @@ async function sendChallengeInvitation() {
 
     showMessage("داریم دعوت رو ارسال می‌کنیم... 😈", "success");
 
-    // دریافت توکن احراز هویت Firebase
-    const token = await currentUser.getIdToken();
-
-    // ارسال درخواست به API
-    const response = await fetch("/api/challenge/create", {
+    // ارسال درخواست به API (احراز هویت با کوکی نشست)
+    const response = await apiFetch("/api/challenge/create", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         opponentUid: opponent.uid
       })
     });
 
-    const result = await response.json();
+    let result = null;
 
-    if (!response.ok || !result.success) {
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // سرور جواب JSON نداده
+    }
+
+    if (!response.ok || !result?.success) {
       throw new Error(
-        result.message || "ارسال دعوت با مشکل مواجه شد."
+        result?.message || "ارسال دعوت با مشکل مواجه شد."
       );
     }
 
@@ -163,8 +163,19 @@ cancelButton.addEventListener("click", () => {
   window.location.href = "type-users.html";
 });
 
-// بررسی ورود کاربر
-onAuthStateChanged(auth, user => {
+// بررسی ورود کاربر (با کوکی نشست، بدون فایربیس سمت مرورگر)
+async function initializePage() {
+  let user = null;
+
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    // مشکل شبکه یا سرور؛ کاربر رو به‌اشتباه به صفحه‌ی ورود نمی‌فرستیم
+    showMessage(error.message || "خطا در اتصال به سرور.");
+    startButton.disabled = true;
+    return;
+  }
+
   if (!user) {
     window.location.href = "login.html";
     return;
@@ -172,6 +183,7 @@ onAuthStateChanged(auth, user => {
 
   loadCurrentUser(user);
   loadOpponent();
-});
+}
 
+initializePage();
 
