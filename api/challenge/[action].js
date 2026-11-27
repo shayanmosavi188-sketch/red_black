@@ -6,6 +6,7 @@ import respond from "../../lib/challenge/respond.js";
 import result from "../../lib/challenge/result.js";
 import room from "../../lib/challenge/room.js";
 import state from "../../lib/challenge/state.js";
+import { attachSessionToHeaders } from "../../lib/session.js";
 
 const handlers = {
   advance,
@@ -19,6 +20,8 @@ const handlers = {
 };
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   const action = Array.isArray(req.query.action)
     ? req.query.action[0]
     : req.query.action;
@@ -33,6 +36,9 @@ export default async function handler(req, res) {
       message: "مسیر پیدا نشد."
     });
   }
+
+  // موقت: احراز هویت با کوکی نشست برای توابع قدیمی
+  attachSessionToHeaders(req);
 
   return run(req, res);
 }
