@@ -1,6 +1,5 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
 import { getFeatureCode } from "./feature-codes.js";
-
 const questionSets = {
   female: [
     {
