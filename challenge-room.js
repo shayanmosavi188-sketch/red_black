@@ -1,5 +1,4 @@
-import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
 
 // عناصر صفحه
 const loadingMessage = document.getElementById("loadingMessage");
@@ -169,25 +168,28 @@ function getAnswerReaction(index) {
 }
 
 // =====================================
-// ارتباط با API
+// ارتباط با API (احراز هویت با کوکی نشست)
 // =====================================
 
 async function apiRequest(url, options = {}) {
-  const token = await currentUser.getIdToken();
-
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       ...(options.headers || {})
     }
   });
 
-  const data = await response.json();
+  let data = null;
 
-  if (!response.ok) {
-    throw new Error(data.message || "خطا در ارتباط با سرور");
+  try {
+    data = await response.json();
+  } catch (error) {
+    // سرور جواب JSON نداده
+  }
+
+  if (!response.ok || !data) {
+    throw new Error(data?.message || "خطا در ارتباط با سرور");
   }
 
   return data;
@@ -197,6 +199,15 @@ async function apiRequest(url, options = {}) {
 function showMessage(element, text, color = "#999") {
   element.textContent = text;
   element.style.color = color;
+}
+
+// خوندن امن از sessionStorage
+function readSession(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || "null");
+  } catch (error) {
+    return null;
+  }
 }
 
 // آماده‌سازی دکمه نتیجه
@@ -220,16 +231,9 @@ function createResultButton() {
 }
 
 // آماده‌سازی اتاق
-async function initializeRoom(user) {
-  currentUser = user;
-
-  const accepted = JSON.parse(
-    sessionStorage.getItem("acceptedChallenge") || "null"
-  );
-
-  const setup = JSON.parse(
-    sessionStorage.getItem("challengeSetup") || "null"
-  );
+async function initializeRoom() {
+  const accepted = readSession("acceptedChallenge");
+  const setup = readSession("challengeSetup");
 
   challengeId =
     accepted?.challengeId ||
@@ -651,6 +655,9 @@ function startPolling() {
   if (polling) clearInterval(polling);
 
   polling = setInterval(() => {
+    // وقتی تب پنهانه درخواست نمی‌فرستیم
+    if (document.visibilityState === "hidden") return;
+
     checkChallengeState();
   }, 5000);
 }
@@ -658,23 +665,44 @@ function startPolling() {
 // اتصال دکمه ثبت جواب
 submitAnswerButton.addEventListener("click", submitAnswer);
 
-// بررسی ورود کاربر
-onAuthStateChanged(auth, async user => {
-  if (!user) {
+// وقتی کاربر به تب برگرده، وضعیت فوراً به‌روز می‌شه
+document.addEventListener("visibilitychange", () => {
+  if (
+    document.visibilityState === "visible" &&
+    challengeId &&
+    !resultAvailable
+  ) {
+    checkChallengeState();
+  }
+});
+
+// شروع صفحه: بررسی ورود با کوکی نشست (بدون فایربیس سمت مرورگر)
+async function startRoom() {
+  try {
+    currentUser = await getCurrentUser();
+  } catch (error) {
+    // مشکل شبکه یا سرور؛ کاربر رو به‌اشتباه به صفحه‌ی ورود نمی‌فرستیم
+    loadingMessage.textContent =
+      error.message || "خطا در اتصال به سرور.";
+    return;
+  }
+
+  if (!currentUser) {
     window.location.href = "./login.html";
     return;
   }
 
   try {
-    await initializeRoom(user);
+    await initializeRoom();
   } catch (error) {
     loadingMessage.textContent = error.message;
   }
-});
+}
+
+startRoom();
 
 // پاک‌سازی هنگام خروج
 window.addEventListener("beforeunload", () => {
   if (polling) clearInterval(polling);
   clearTimeout(popupTimeout);
 });
-
