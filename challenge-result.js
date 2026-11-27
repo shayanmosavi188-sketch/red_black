@@ -1,6 +1,4 @@
-
-import { auth } from "./firebase.js";
-import { onAuthStateChanged } from "firebase/auth";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
 
 // عناصر صفحه
 const loadingMessage = document.getElementById("loadingMessage");
@@ -19,7 +17,6 @@ const opponentStatus = document.getElementById("opponentStatus");
 const stagesContainer = document.getElementById("stagesContainer");
 
 // وضعیت
-let currentUser = null;
 let challengeId = null;
 let popupTimeout = null;
 
@@ -135,23 +132,26 @@ const stages = [
 const decisionQuestion =
   "حالا که این مرحله رو پشت سر گذاشتی، دوست داری مرحله بعدی شناخت رو با این شخص ادامه بدی؟";
 
-// درخواست API
+// درخواست API (احراز هویت با کوکی نشست)
 async function apiRequest(url) {
-  const token = await currentUser.getIdToken();
-
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     }
   });
 
-  const data = await response.json();
+  let data = null;
 
-  if (!response.ok) {
+  try {
+    data = await response.json();
+  } catch (error) {
+    // سرور جواب JSON نداده
+  }
+
+  if (!response.ok || !data) {
     throw new Error(
-      data.message || "دریافت نتیجه چالش با خطا مواجه شد."
+      data?.message || "دریافت نتیجه چالش با خطا مواجه شد."
     );
   }
 
@@ -372,9 +372,7 @@ async function loadResult() {
 }
 
 // شروع صفحه
-function initializeResult(user) {
-  currentUser = user;
-
+async function initializeResult() {
   const params = new URLSearchParams(window.location.search);
   challengeId = params.get("challengeId");
 
@@ -383,21 +381,27 @@ function initializeResult(user) {
     return;
   }
 
-  loadResult();
-}
+  let user = null;
 
-// بررسی ورود کاربر
-onAuthStateChanged(auth, user => {
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    // مشکل شبکه یا سرور؛ کاربر رو به‌اشتباه به صفحه‌ی ورود نمی‌فرستیم
+    showError(error.message || "خطا در اتصال به سرور.");
+    return;
+  }
+
   if (!user) {
     window.location.href = "./login.html";
     return;
   }
 
-  initializeResult(user);
-});
+  loadResult();
+}
+
+initializeResult();
 
 // پاک‌سازی تایمر هنگام خروج
 window.addEventListener("beforeunload", () => {
   clearTimeout(popupTimeout);
 });
-
