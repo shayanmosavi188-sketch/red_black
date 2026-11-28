@@ -1,8 +1,18 @@
 import { adminDb } from "../lib/firebaseAdmin.js";
 import { requireUid } from "../lib/session.js";
 import { getFeatureCode } from "../feature-codes.js";
+import { handleInvite } from "../lib/invite.js";
 
 export default async function handler(req, res) {
+  const action = Array.isArray(req.query?.action)
+    ? req.query.action[0]
+    : req.query?.action;
+
+  // بازی دعوتی: /api/profile?action=invite (بدون تابع جدید، چون سقف توابع Vercel محدوده)
+  if (action === "invite") {
+    return handleInvite(req, res);
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
