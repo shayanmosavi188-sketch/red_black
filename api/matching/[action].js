@@ -1,7 +1,6 @@
 import event from "../../lib/matching/event.js";
 import ranking from "../../lib/matching/ranking.js";
 import { attachSessionToHeaders } from "../../lib/session.js";
-
 const handlers = { event, ranking };
 
 export default async function handler(req, res) {
