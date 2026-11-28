@@ -2,7 +2,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-
 const firebaseConfig = {
   apiKey: "AIzaSyDdZYkUntBhfFy6vD-InGYV9h8dgIQP1UY",
   authDomain: "red-black-chat.firebaseapp.com",
