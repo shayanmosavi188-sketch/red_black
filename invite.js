@@ -1,23 +1,13 @@
-import { auth, db } from "./firebase.js";
-import {
-  doc,
-  getDoc,
-  updateDoc,
-  serverTimestamp
-} from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
-import { inviteQuestions } from "./point-invit.js";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
+import { inviteQuestions, getInviteQuestion } from "./point-invit.js";
 
 // =====================================
 // عناصر صفحه
 // =====================================
 
-
-const profilePercentage =document.getElementById("profilePercentage");
-
-const profileProgressBar =document.getElementById("profileProgressBar");
-
-const profileProgressText =document.getElementById("profileProgressText");
+const profilePercentage = document.getElementById("profilePercentage");
+const profileProgressBar = document.getElementById("profileProgressBar");
+const profileProgressText = document.getElementById("profileProgressText");
 const myScore = document.getElementById("myScore");
 const myCoins = document.getElementById("myCoins");
 const questionCategory = document.getElementById("questionCategory");
@@ -39,8 +29,16 @@ const registrationButton = document.getElementById("registrationButton");
 // وضعیت بازی
 // =====================================
 
+const STORAGE_KEY = "redBlackInviteProgress";
+const RETURN_KEY = "redBlackRegistrationReturn";
+
+// بعد از جواب دادن به سؤال ۴، مهمان باید ثبت‌نام کنه
+const REGISTRATION_GATE = 4;
+
+const POINTS_PER_ANSWER = 10;
+const SECOND_CHANCE_COST = 40;
+
 let currentQuestion = 0;
-let score = 0;
 let coins = 100;
 
 let user = null;
@@ -51,48 +49,105 @@ let gameFinished = false;
 let answers = [];
 let usedTools = [];
 
-const STORAGE_KEY = "redBlackInviteProgress";
+// امتیاز همیشه از روی تعداد جواب‌ها حساب می‌شه (سرور هم همین‌طور حساب می‌کنه)
+function getScore() {
+  return answers.length * POINTS_PER_ANSWER;
+}
+
+const fa = value => Number(value).toLocaleString("fa-IR");
 
 // =====================================
-// ذخیره و بازیابی پیشرفت
+// جواب‌های معتبر (بر اساس جدول سؤال‌ها)
+// =====================================
+
+function toAnswer(questionId, optionId) {
+  const question = getInviteQuestion(questionId);
+
+  if (!question) return null;
+
+  const option = question.options.find(item => item.id === optionId);
+
+  if (!option) return null;
+
+  return {
+    questionId: question.id,
+    category: question.category,
+    optionId: option.id,
+    optionText: option.text
+  };
+}
+
+function sanitizeAnswers(list) {
+  if (!Array.isArray(list)) return [];
+
+  const seen = new Set();
+  const result = [];
+
+  list.forEach(item => {
+    const answer = toAnswer(item?.questionId, item?.optionId);
+
+    if (answer && !seen.has(answer.questionId)) {
+      seen.add(answer.questionId);
+      result.push(answer);
+    }
+  });
+
+  return result;
+}
+
+function findAnswer(questionId) {
+  return answers.find(answer => answer.questionId === questionId) || null;
+}
+
+// اولین سؤالی که هنوز جواب داده نشده
+function firstUnansweredIndex() {
+  const index = inviteQuestions.findIndex(
+    question => !findAnswer(question.id)
+  );
+
+  return index === -1 ? inviteQuestions.length : index;
+}
+
+// =====================================
+// ذخیره و بازیابی پیشرفت (روی همین دستگاه)
 // =====================================
 
 function saveProgress() {
-  const progress = {
-    currentQuestion,
-    score,
-    coins,
-    answers,
-    usedTools
-  };
-
-  sessionStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(progress)
-  );
+  try {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        currentQuestion,
+        coins,
+        answers: answers.map(answer => ({
+          questionId: answer.questionId,
+          optionId: answer.optionId
+        })),
+        usedTools
+      })
+    );
+  } catch (error) {
+    console.warn("ذخیره‌ی پیشرفت انجام نشد:", error);
+  }
 }
 
 function loadProgress() {
-  const saved = sessionStorage.getItem(STORAGE_KEY);
-
-  if (!saved) return;
-
   try {
-    const progress = JSON.parse(saved);
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
 
-    currentQuestion = progress.currentQuestion ?? 0;
-    score = progress.score ?? 0;
-    coins = progress.coins ?? 100;
-    answers = progress.answers ?? [];
-    usedTools = progress.usedTools ?? [];
+    if (!saved || typeof saved !== "object") return;
 
-    if (currentQuestion >= inviteQuestions.length) {
-      currentQuestion = 0;
-      score = 0;
-      coins = 100;
-      answers = [];
-      usedTools = [];
-    }
+    answers = sanitizeAnswers(saved.answers);
+
+    currentQuestion = Number.isInteger(saved.currentQuestion)
+      ? Math.max(0, saved.currentQuestion)
+      : 0;
+
+    coins = Number.isFinite(saved.coins) ? Math.max(0, saved.coins) : 100;
+
+    usedTools = Array.isArray(saved.usedTools)
+      ? saved.usedTools.filter(tool => typeof tool === "string")
+      : [];
   } catch (error) {
     console.error("خطا در بازیابی اطلاعات:", error);
   }
@@ -101,37 +156,29 @@ function loadProgress() {
 // =====================================
 // درصد تکمیل پروفایل
 // =====================================
+
 function updateProfileProgress() {
   const total = inviteQuestions.length;
+  const completed = answers.length;
 
-  const completed = new Set(
-    answers.map(answer => answer.questionId)
-  ).size;
+  const percentage = Math.round((completed / total) * 100);
 
-  const percentage = Math.round(
-    (completed / total) * 100
-  );
-
-  profilePercentage.textContent =
-    `${percentage.toLocaleString("fa-IR")}٪`;
-
-  profileProgressBar.style.width =
-    `${percentage}%`;
+  profilePercentage.textContent = `${fa(percentage)}٪`;
+  profileProgressBar.style.width = `${percentage}%`;
 
   profileProgressText.textContent =
-    `${completed.toLocaleString("fa-IR")} از ${total.toLocaleString("fa-IR")} سؤال پاسخ داده شده`;
+    `${fa(completed)} از ${fa(total)} سؤال پاسخ داده شده`;
 
   return percentage;
 }
-
 
 // =====================================
 // به‌روزرسانی اطلاعات نمایشی
 // =====================================
 
 function updateHeader() {
-  myScore.textContent = score.toLocaleString("fa-IR");
-  myCoins.textContent = `${coins.toLocaleString("fa-IR")} 🪙`;
+  myScore.textContent = fa(getScore());
+  myCoins.textContent = `${fa(coins)} 🪙`;
 
   updateProfileProgress();
 }
@@ -140,9 +187,21 @@ function updateHeader() {
 // نمایش سؤال
 // =====================================
 
+function showRegistrationWall() {
+  registrationMessage.hidden = false;
+  nextQuestion.hidden = true;
+}
+
 function showQuestion() {
   if (currentQuestion >= inviteQuestions.length) {
     finishGame();
+    return;
+  }
+
+  // مهمان بیشتر از سؤال ۴ جلو نمی‌ره (رفرش هم دورش نمی‌زنه)
+  if (!user && currentQuestion >= REGISTRATION_GATE) {
+    updateHeader();
+    showRegistrationWall();
     return;
   }
 
@@ -154,7 +213,9 @@ function showQuestion() {
   questionText.textContent = question.title;
 
   questionNumber.textContent =
-    `سؤال ${ (currentQuestion + 1).toLocaleString("fa-IR") } از ${inviteQuestions.length.toLocaleString("fa-IR")}`;
+    `سؤال ${fa(currentQuestion + 1)} از ${fa(inviteQuestions.length)}`;
+
+  const existing = findAnswer(question.id);
 
   answersGrid.innerHTML = "";
 
@@ -170,11 +231,26 @@ function showQuestion() {
       selectAnswer(index);
     });
 
+    // سؤالی که قبلاً جواب داده شده، قفل و انتخاب‌شده نشون داده می‌شه
+    if (existing) {
+      button.disabled = true;
+
+      if (existing.optionId === option.id) {
+        button.classList.add("selected");
+      }
+    }
+
     answersGrid.appendChild(button);
   });
 
-  gameMessage.textContent = "";
-  nextQuestion.hidden = true;
+  if (existing) {
+    selectedAnswer = existing;
+    gameMessage.textContent = "این سؤال رو قبلاً جواب دادی.";
+    nextQuestion.hidden = false;
+  } else {
+    gameMessage.textContent = "";
+    nextQuestion.hidden = true;
+  }
 
   updateHeader();
 }
@@ -193,16 +269,9 @@ async function selectAnswer(index) {
 
   if (!option) return;
 
-  selectedAnswer = {
-    questionId: question.id,
-    category: question.category,
-    optionId: option.id,
-    optionText: option.text
-  };
+  selectedAnswer = toAnswer(question.id, option.id);
 
-  const buttons = answersGrid.querySelectorAll(".answer-option");
-
-  buttons.forEach(button => {
+  answersGrid.querySelectorAll(".answer-option").forEach(button => {
     button.disabled = true;
 
     if (button.dataset.optionId === option.id) {
@@ -210,13 +279,8 @@ async function selectAnswer(index) {
     }
   });
 
-  answers = answers.filter(
-    answer => answer.questionId !== question.id
-  );
-
+  answers = answers.filter(answer => answer.questionId !== question.id);
   answers.push(selectedAnswer);
-
-  score += 10;
 
   gameMessage.textContent = "پاسخت ثبت شد!";
   nextQuestion.hidden = false;
@@ -228,7 +292,7 @@ async function selectAnswer(index) {
 }
 
 // =====================================
-// ذخیره پاسخ‌ها در فایربیس
+// ذخیره‌ی پاسخ‌ها روی سرور
 // =====================================
 
 async function saveAnswers() {
@@ -237,28 +301,73 @@ async function saveAnswers() {
   try {
     isSaving = true;
 
-    const userRef = doc(db, "users", user.uid);
-    const userSnapshot = await getDoc(userRef);
+    const response = await apiFetch("/api/profile?action=invite", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        answers: answers.map(answer => ({
+          questionId: answer.questionId,
+          optionId: answer.optionId
+        }))
+      })
+    });
 
-    const profileData = {
-      inviteAnswers: answers,
-      inviteScore: score,
-      inviteProfileProgress: updateProfileProgress(),
-      inviteUpdatedAt: serverTimestamp()
-    };
+    let result = null;
 
-    if (userSnapshot.exists()) {
-      await updateDoc(userRef, profileData);
-    } else {
-      console.warn("پروفایل کاربر در Firestore پیدا نشد.");
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // سرور جواب JSON نداده
     }
 
+    if (!response.ok || !result?.success) {
+      throw new Error(result?.message || "ذخیره انجام نشد.");
+    }
   } catch (error) {
     console.error("خطا در ذخیره پاسخ‌ها:", error);
+
     gameMessage.textContent =
       "ذخیره آنلاین انجام نشد؛ پیشرفت فعلاً روی همین دستگاه باقی می‌ماند.";
   } finally {
     isSaving = false;
+  }
+}
+
+// پاسخ‌های ذخیره‌شده‌ی سرور با پاسخ‌های همین دستگاه ادغام می‌شن
+// (سرور مرجعه؛ جواب‌هایی که مهمان قبل از ثبت‌نام داده اضافه می‌شن)
+async function mergeServerAnswers() {
+  const response = await apiFetch("/api/profile?action=invite");
+
+  let result = null;
+
+  try {
+    result = await response.json();
+  } catch (parseError) {
+    // سرور جواب JSON نداده
+  }
+
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "دریافت پاسخ‌های ذخیره‌شده ناموفق بود.");
+  }
+
+  const serverAnswers = sanitizeAnswers(result.answers);
+  const serverIds = new Set(serverAnswers.map(answer => answer.questionId));
+
+  const localOnly = answers.filter(
+    answer => !serverIds.has(answer.questionId)
+  );
+
+  answers = [...serverAnswers, ...localOnly];
+
+  // به اولین سؤال بی‌جواب می‌ریم تا سؤال جواب‌داده‌شده دوباره امتیاز نده
+  currentQuestion = Math.max(currentQuestion, firstUnansweredIndex());
+
+  saveProgress();
+
+  if (localOnly.length > 0) {
+    await saveAnswers();
   }
 }
 
@@ -272,18 +381,6 @@ nextQuestion.addEventListener("click", () => {
   currentQuestion++;
 
   saveProgress();
-
-  // بعد از پاسخ سؤال چهارم، درخواست ثبت‌نام
-  if (currentQuestion === 4 && !user) {
-    registrationMessage.hidden = false;
-    nextQuestion.hidden = true;
-    return;
-  }
-
-  if (currentQuestion >= inviteQuestions.length) {
-    finishGame();
-    return;
-  }
 
   showQuestion();
 });
@@ -310,7 +407,9 @@ removeOptions.addEventListener("click", () => {
 // ابزار: شانس مجدد
 // =====================================
 
-secondChance.addEventListener("click", () => {
+secondChance.addEventListener("click", async () => {
+  if (gameFinished || isSaving) return;
+
   if (usedTools.includes("secondChance")) {
     gameMessage.textContent =
       "از شانس مجدد قبلاً استفاده کردی.";
@@ -323,32 +422,29 @@ secondChance.addEventListener("click", () => {
     return;
   }
 
-  if (coins < 40) {
+  if (coins < SECOND_CHANCE_COST) {
     gameMessage.textContent =
       "سکه کافی نداری!";
     return;
   }
 
-  coins -= 40;
-  score = Math.max(0, score - 10);
+  coins -= SECOND_CHANCE_COST;
 
   answers = answers.filter(
-    answer => answer.questionId !==
-      inviteQuestions[currentQuestion].id
+    answer => answer.questionId !== inviteQuestions[currentQuestion].id
   );
 
   selectedAnswer = null;
   usedTools.push("secondChance");
 
   saveProgress();
-  updateHeader();
 
   showQuestion();
 
   gameMessage.textContent =
     "حالا می‌تونی دوباره جواب بدی!";
 
-  saveAnswers();
+  await saveAnswers();
 });
 
 // =====================================
@@ -363,17 +459,21 @@ async function finishGame() {
   questionCategory.textContent = "پایان بازی";
   questionText.textContent = "پروفایل سلیقه‌ات تکمیل شد!";
   questionNumber.textContent =
-    `${answers.length.toLocaleString("fa-IR")} پاسخ ثبت‌شده`;
+    `${fa(answers.length)} پاسخ ثبت‌شده`;
 
   answersGrid.innerHTML = "";
 
+  const percentage = updateProfileProgress();
+  updateHeader();
+
   gameMessage.textContent =
-    `امتیاز نهایی تو: ${score.toLocaleString("fa-IR")} | تکمیل پروفایل: ${updateProfileProgress()}%`;
+    `امتیاز نهایی تو: ${fa(getScore())} | تکمیل پروفایل: ${fa(percentage)}٪`;
 
   nextQuestion.hidden = true;
 
-  await saveAnswers();
   saveProgress();
+
+  await saveAnswers();
 }
 
 // =====================================
@@ -383,10 +483,11 @@ async function finishGame() {
 function goToRegistration() {
   saveProgress();
 
-  sessionStorage.setItem(
-    "redBlackRegistrationReturn",
-    "invite.html"
-  );
+  try {
+    sessionStorage.setItem(RETURN_KEY, "invite.html");
+  } catch (error) {
+    console.warn(error);
+  }
 
   window.location.href = "./index.html";
 }
@@ -396,7 +497,11 @@ function goToRegistration() {
 // =====================================
 
 exitGame.addEventListener("click", () => {
-  sessionStorage.removeItem(STORAGE_KEY);
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn(error);
+  }
 
   window.location.href = "./type-users.html";
 });
@@ -413,33 +518,27 @@ registrationButton.addEventListener("click", () => {
 // شروع بازی
 // =====================================
 
-loadProgress();
-updateHeader();
+async function initializeGame() {
+  loadProgress();
 
-onAuthStateChanged(auth, async (currentUser) => {
-  user = currentUser;
-  if (user) {
-  registrationMessage.hidden = true;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    // مشکل شبکه یا سرور؛ فعلاً به‌صورت مهمان ادامه می‌دیم
+    console.error("خطا در بررسی ورود:", error);
+    user = null;
   }
 
   if (user) {
+    registrationMessage.hidden = true;
+
     try {
-      const userRef = doc(db, "users", user.uid);
-      const snapshot = await getDoc(userRef);
-
-      if (snapshot.exists()) {
-        const data = snapshot.data();
-
-        if (Array.isArray(data.inviteAnswers)) {
-          answers = data.inviteAnswers;
-        }
-
-        if (typeof data.inviteScore === "number") {
-          score = data.inviteScore;
-        }
-      }
+      await mergeServerAnswers();
     } catch (error) {
       console.error("خطا در دریافت پروفایل:", error);
+
+      gameMessage.textContent =
+        "پاسخ‌های ذخیره‌شده‌ات دریافت نشد؛ بازی با اطلاعات همین دستگاه ادامه پیدا می‌کنه.";
     }
   }
 
@@ -450,6 +549,7 @@ onAuthStateChanged(auth, async (currentUser) => {
   } else {
     showQuestion();
   }
-});
+}
 
+initializeGame();
 
