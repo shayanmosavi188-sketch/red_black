@@ -1,6 +1,3 @@
-import { auth } from "./firebase.js";
-import { signInWithCustomToken } from "firebase/auth";
-
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
 const loginBtn = document.getElementById("loginBtn");
@@ -38,24 +35,6 @@ function normalizePhone(value) {
     .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
     .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
     .replace(/\D/g, "");
-}
-
-// موقت: ورود فایربیس فقط تلاشیه و بیشتر از ۳ ثانیه صبر نمی‌کنه.
-// ورود اصلی با کوکی نشست انجام شده؛ وقتی همه‌ی صفحه‌ها از فایربیس
-// سمت مرورگر جدا شدن، این تابع و ایمپورت‌های بالاش حذف می‌شن.
-async function tryFirebaseSignIn(token) {
-  if (!token) return;
-
-  try {
-    await Promise.race([
-      signInWithCustomToken(auth, token),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("timeout")), 3000)
-      )
-    ]);
-  } catch (error) {
-    console.warn("Firebase sign-in skipped:", error.message);
-  }
 }
 
 function showMessage(text, type) {
@@ -104,9 +83,6 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok || !result?.success) {
       throw new Error(result?.message || "ورود ناموفق بود.");
     }
-
-    // موقت: تا وقتی همه‌ی صفحه‌ها بدون فایربیس نشدن
-    await tryFirebaseSignIn(result.token);
 
     showMessage("ورود موفقیت‌آمیز بود.", "success");
 
