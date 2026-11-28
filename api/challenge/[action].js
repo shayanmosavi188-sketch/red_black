@@ -7,7 +7,6 @@ import result from "../../lib/challenge/result.js";
 import room from "../../lib/challenge/room.js";
 import state from "../../lib/challenge/state.js";
 import { attachSessionToHeaders } from "../../lib/session.js";
-
 const handlers = {
   advance,
   answer,
