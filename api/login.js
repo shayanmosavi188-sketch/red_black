@@ -1,4 +1,4 @@
-import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+import { adminDb } from "../lib/firebaseAdmin.js";
 import bcrypt from "bcryptjs";
 import { setSessionCookie } from "../lib/session.js";
 import {
@@ -111,14 +111,9 @@ export default async function handler(req, res) {
     // نشست: کوکی امضاشده (بدون نیاز به فایربیس سمت مرورگر)
     setSessionCookie(res, credential.uid);
 
-    // موقت: تا وقتی همه‌ی صفحه‌ها از فایربیس سمت مرورگر جدا نشدن
-    // (بعد از مهاجرت کامل، این بخش و adminAuth حذف می‌شن)
-    const token = await adminAuth.createCustomToken(credential.uid);
-
     return res.status(200).json({
       success: true,
-      message: "ورود موفقیت‌آمیز بود.",
-      token
+      message: "ورود موفقیت‌آمیز بود."
     });
   } catch (error) {
     console.error("Login error:", error.message);
