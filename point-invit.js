@@ -1,4 +1,3 @@
-
 export const inviteQuestions = [
   {
     id: "q1",
