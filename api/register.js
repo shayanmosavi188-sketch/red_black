@@ -1,4 +1,4 @@
-import { adminAuth, adminDb } from "../lib/firebaseAdmin.js";
+import { adminDb } from "../lib/firebaseAdmin.js";
 import bcrypt from "bcryptjs";
 import { FieldValue } from "firebase-admin/firestore";
 import { setSessionCookie } from "../lib/session.js";
@@ -146,13 +146,9 @@ export default async function handler(req, res) {
 
     setSessionCookie(res, uid);
 
-    // موقت: تا وقتی همه‌ی صفحه‌ها از فایربیس سمت مرورگر جدا نشدن
-    const token = await adminAuth.createCustomToken(uid);
-
     return res.status(201).json({
       success: true,
-      message: "ثبت‌نام با موفقیت انجام شد.",
-      token
+      message: "ثبت‌نام با موفقیت انجام شد."
     });
   } catch (error) {
     if (error.message === "PHONE_ALREADY_REGISTERED") {
@@ -176,4 +172,4 @@ export default async function handler(req, res) {
       message: "ثبت‌نام انجام نشد. دوباره تلاش کنید."
     });
   }
-}
+      }
