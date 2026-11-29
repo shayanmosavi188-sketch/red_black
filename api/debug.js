@@ -40,14 +40,27 @@ export default async function handler(req, res) {
     FIREBASE_SERVICE_ACCOUNT_set: Boolean(process.env.FIREBASE_SERVICE_ACCOUNT)
   };
 
+  const rawAccount = process.env.FIREBASE_SERVICE_ACCOUNT || "";
+  const trimmedAccount = rawAccount.trim();
+
+  // فقط شکل کلی مقدار (طول، اولین و آخرین کاراکتر)؛ محتوای محرمانه نشون داده نمی‌شه
+  env.FIREBASE_SERVICE_ACCOUNT_length = rawAccount.length;
+  env.FIREBASE_SERVICE_ACCOUNT_first_char = trimmedAccount.charAt(0);
+  env.FIREBASE_SERVICE_ACCOUNT_last_char = trimmedAccount.charAt(trimmedAccount.length - 1);
+
   try {
-    const account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || "");
+    const account = JSON.parse(rawAccount);
 
     env.FIREBASE_SERVICE_ACCOUNT_valid_json = true;
     env.FIREBASE_SERVICE_ACCOUNT_has_private_key = Boolean(account.private_key);
     env.FIREBASE_SERVICE_ACCOUNT_has_client_email = Boolean(account.client_email);
   } catch (error) {
     env.FIREBASE_SERVICE_ACCOUNT_valid_json = false;
+
+    // متن خطای JSON.parse فقط موقعیت مشکل رو می‌گه
+    env.FIREBASE_SERVICE_ACCOUNT_parse_error = String(error.message || error)
+      .replace(/"[^"]{12,}"/g, '"..."')
+      .slice(0, 160);
   }
 
   return res.status(200).json({ env, modules: results });
