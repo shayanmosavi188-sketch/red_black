@@ -1,60 +1,112 @@
 // ==============================
 // فایل موقت برای پیدا کردن علت خطا
 // بعد از رفع مشکل حتماً پاکش کن (api/debug.js)
+//
+// /api/debug                  → بالا آمدن فایل‌ها و متغیرها (بدون اتصال به دیتابیس)
+// /api/debug?only=<اسم تست>   → فقط همون تست (اگه تابع بمیره، همون تست مقصره)
+// تست‌ها: session_token, bcrypt, firestore_read, firestore_write, rate_limit, login
 // ==============================
+
+function describe(value) {
+  return String((value && value.message) || value).slice(0, 300);
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("TIMEOUT after " + ms + "ms")), ms)
+    )
+  ]);
+}
 
 async function check(loader) {
   try {
     const value = await loader();
     return value === undefined ? "ok" : value;
   } catch (error) {
-    return "ERROR: " + String((error && error.message) || error).slice(0, 300);
+    return "ERROR: " + describe(error);
   }
 }
 
-// اجرای واقعی یک تابع api با درخواست ساختگی و گرفتن جواب و خطاهای داخلش
-async function runHandler(loader, request) {
+// اجرای واقعی تابع ورود با درخواست ساختگی
+async function runLogin() {
   const logged = [];
   const originalError = console.error;
 
   console.error = (...args) => {
-    logged.push(
-      args
-        .map((item) => (item && item.message ? item.message : String(item)))
-        .join(" ")
-        .slice(0, 300)
-    );
+    logged.push(args.map(describe).join(" ").slice(0, 300));
   };
 
   try {
-    const module = await loader();
+    const module = await import("./login.js");
 
     const outcome = await new Promise((resolve) => {
       const res = {
         code: 200,
-        headers: {},
-        setHeader(name, value) { this.headers[name] = value; },
+        setHeader() {},
         status(code) { this.code = code; return this; },
         json(body) { resolve({ status: this.code, message: body && body.message }); return this; }
       };
 
-      Promise.resolve(module.default(request, res)).catch((error) => {
-        resolve({ status: "THROWN", message: String(error && error.message).slice(0, 300) });
-      });
+      Promise.resolve(
+        module.default(
+          {
+            method: "POST",
+            headers: {},
+            query: {},
+            body: { phone: "09120000000", password: "debug-password" }
+          },
+          res
+        )
+      ).catch((error) => resolve({ status: "THROWN", message: describe(error) }));
     });
 
     return { ...outcome, internalErrors: logged };
-  } catch (error) {
-    return { status: "LOAD_FAILED", message: String((error && error.message) || error).slice(0, 300) };
   } finally {
     console.error = originalError;
   }
 }
 
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+const tests = {
+  session_token: async () => {
+    const session = await import("../lib/session.js");
+    const token = session.createSessionToken("debug-user");
+    return session.verifySessionToken(token) ? "ok" : "ERROR: token not verified";
+  },
 
-  // ---------- ۱) بالا آمدن فایل‌ها ----------
+  bcrypt: async () => {
+    const bcrypt = (await import("bcryptjs")).default;
+    const hash = await bcrypt.hash("debug", 10);
+    return (await bcrypt.compare("debug", hash)) ? "ok" : "ERROR: compare failed";
+  },
+
+  firestore_read: async () => {
+    const { adminDb } = await import("../lib/firebaseAdmin.js");
+    const snapshot = await adminDb.collection("phoneCredentials").limit(1).get();
+    return "ok (docs: " + snapshot.size + ")";
+  },
+
+  firestore_write: async () => {
+    const { adminDb } = await import("../lib/firebaseAdmin.js");
+    const ref = adminDb.collection("rateLimits").doc("debug_probe");
+    await ref.set({ probe: true });
+    await ref.delete();
+    return "ok";
+  },
+
+  rate_limit: async () => {
+    const limiter = await import("../lib/rateLimit.js");
+    await limiter.recordAttempt("debug_key", 1000);
+    const blocked = await limiter.isBlocked("debug_key", 1, 1000);
+    await limiter.clearAttempts("debug_key");
+    return blocked ? "ok" : "ERROR: counter did not increase";
+  },
+
+  login: runLogin
+};
+
+async function checkModules() {
   const modules = {};
 
   modules["lib/session.js"] = await check(() => import("../lib/session.js"));
@@ -71,7 +123,10 @@ export default async function handler(req, res) {
   modules["api/users.js"] = await check(() => import("./users.js"));
   modules["api/chat.js"] = await check(() => import("./chat.js"));
 
-  // ---------- ۲) متغیرهای محیطی (فقط وضعیت) ----------
+  return modules;
+}
+
+function readEnv() {
   const env = {
     node: process.version,
     SESSION_SECRET_length_ok: (process.env.SESSION_SECRET || "").length >= 32,
@@ -87,50 +142,50 @@ export default async function handler(req, res) {
     env.FIREBASE_SERVICE_ACCOUNT_valid_json = false;
   }
 
-  // ---------- ۳) تست واقعی بخش‌هایی که ورود و ثبت‌نام استفاده می‌کنن ----------
-  const runtime = {};
+  return env;
+}
 
-  runtime.session_token = await check(async () => {
-    const session = await import("../lib/session.js");
-    const token = session.createSessionToken("debug-user");
-    return session.verifySessionToken(token) ? "ok" : "ERROR: token not verified";
-  });
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
 
-  runtime.bcrypt = await check(async () => {
-    const bcrypt = (await import("bcryptjs")).default;
-    const hash = await bcrypt.hash("debug", 10);
-    return (await bcrypt.compare("debug", hash)) ? "ok" : "ERROR: compare failed";
-  });
+  // خطاهای ناهمگامی که معمولاً تابع رو می‌کشن اینجا ثبت می‌شن، نه اینکه تابع بمیره
+  const unhandled = [];
+  const onRejection = (reason) => unhandled.push("unhandledRejection: " + describe(reason));
+  const onException = (error) => unhandled.push("uncaughtException: " + describe(error));
 
-  runtime.firestore_read = await check(async () => {
-    const { adminDb } = await import("../lib/firebaseAdmin.js");
-    const snapshot = await adminDb.collection("phoneCredentials").limit(1).get();
-    return "ok (docs: " + snapshot.size + ")";
-  });
+  process.on("unhandledRejection", onRejection);
+  process.on("uncaughtException", onException);
 
-  runtime.firestore_write = await check(async () => {
-    const { adminDb } = await import("../lib/firebaseAdmin.js");
-    const ref = adminDb.collection("rateLimits").doc("debug_probe");
-    await ref.set({ probe: true });
-    await ref.delete();
-    return "ok";
-  });
+  try {
+    const only = Array.isArray(req.query && req.query.only)
+      ? req.query.only[0]
+      : req.query && req.query.only;
 
-  runtime.rate_limit = await check(async () => {
-    const limiter = await import("../lib/rateLimit.js");
-    await limiter.recordAttempt("debug_key", 1000);
-    const blocked = await limiter.isBlocked("debug_key", 1, 1000);
-    await limiter.clearAttempts("debug_key");
-    return blocked ? "ok" : "ERROR: counter did not increase";
-  });
+    const result = { env: readEnv() };
 
-  // اجرای واقعی تابع ورود با شماره‌ای که وجود نداره: جواب درست ۴۰۱ است
-  runtime.login_with_unknown_phone = await runHandler(() => import("./login.js"), {
-    method: "POST",
-    headers: {},
-    query: {},
-    body: { phone: "09120000000", password: "debug-password" }
-  });
+    if (!only) {
+      result.modules = await checkModules();
+      result.hint = "برای تست‌های واقعی: /api/debug?only=" + Object.keys(tests).join(" یا ");
+    } else if (Object.prototype.hasOwnProperty.call(tests, only)) {
+      result.test = only;
 
-  return res.status(200).json({ env, modules, runtime });
+      try {
+        result.result = await withTimeout(tests[only](), 8000);
+      } catch (error) {
+        result.result = "ERROR: " + describe(error);
+      }
+    } else {
+      result.result = "تست ناشناخته. گزینه‌ها: " + Object.keys(tests).join(", ");
+    }
+
+    // کمی صبر تا خطاهای ناهمگام عقب‌افتاده هم ثبت بشن
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    result.unhandled = unhandled;
+
+    return res.status(200).json(result);
+  } finally {
+    process.off("unhandledRejection", onRejection);
+    process.off("uncaughtException", onException);
+  }
 }
