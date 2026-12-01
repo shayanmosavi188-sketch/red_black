@@ -5,6 +5,7 @@
 // /api/debug                  → بالا آمدن فایل‌ها و متغیرها (بدون اتصال به دیتابیس)
 // /api/debug?only=<اسم تست>   → فقط همون تست (اگه تابع بمیره، همون تست مقصره)
 // تست‌ها: session_token, bcrypt, firestore_read, firestore_write, rate_limit, login
+// /api/debug?only=ranking | incoming | challenge_modules | matching_modules  → بررسی توابع چالش و matching
 // /api/debug?only=cookie     → آیا مرورگر کوکی ورود رو می‌فرسته و معتبره؟ (بعد از ورود باز کن)
 // ==============================
 
@@ -69,6 +70,66 @@ async function runLogin() {
   }
 }
 
+// اجرای واقعی یک تابع api با کوکی نشست ساختگی و گرفتن خطای داخلی (با چند خط اول stack)
+async function runApi(importer, query = {}) {
+  const logged = [];
+  const originalError = console.error;
+
+  console.error = (...args) => {
+    logged.push(
+      args
+        .map((item) =>
+          item && item.stack
+            ? String(item.stack).split("\n").slice(0, 3).join(" | ")
+            : describe(item)
+        )
+        .join(" ")
+        .slice(0, 500)
+    );
+  };
+
+  try {
+    const module = await importer();
+    const session = await import("../lib/session.js");
+
+    const outcome = await new Promise((resolve) => {
+      const res = {
+        code: 200,
+        setHeader() {},
+        status(code) { this.code = code; return this; },
+        json(body) { resolve({ status: this.code, message: body && body.message }); return this; }
+      };
+
+      Promise.resolve(
+        module.default(
+          {
+            method: "GET",
+            headers: { authorization: "Bearer " + session.createSessionToken("debug-user") },
+            query,
+            body: {}
+          },
+          res
+        )
+      ).catch((error) => resolve({ status: "THROWN", message: describe(error) }));
+    });
+
+    return { ...outcome, internalErrors: logged };
+  } finally {
+    console.error = originalError;
+  }
+}
+
+// هر ایمپورت باید با مسیر ثابت نوشته بشه تا Vercel فایل رو توی بسته‌ی همین تابع بذاره
+async function importAll(loaders) {
+  const out = {};
+
+  for (const [name, loader] of Object.entries(loaders)) {
+    out[name] = await check(loader);
+  }
+
+  return out;
+}
+
 const tests = {
   session_token: async () => {
     const session = await import("../lib/session.js");
@@ -104,7 +165,31 @@ const tests = {
     return blocked ? "ok" : "ERROR: counter did not increase";
   },
 
-  login: runLogin
+  login: runLogin,
+
+  ranking: () => runApi(() => import("../lib/matching/ranking.js")),
+
+  incoming: () => runApi(() => import("../lib/challenge/incoming.js")),
+
+  matching_modules: () =>
+    importAll({
+      "lib/matching/event.js": () => import("../lib/matching/event.js"),
+      "lib/matching/ranking.js": () => import("../lib/matching/ranking.js"),
+      "api/matching/[action].js": () => import("./matching/[action].js")
+    }),
+
+  challenge_modules: () =>
+    importAll({
+      "lib/challenge/advance.js": () => import("../lib/challenge/advance.js"),
+      "lib/challenge/answer.js": () => import("../lib/challenge/answer.js"),
+      "lib/challenge/create.js": () => import("../lib/challenge/create.js"),
+      "lib/challenge/incoming.js": () => import("../lib/challenge/incoming.js"),
+      "lib/challenge/respond.js": () => import("../lib/challenge/respond.js"),
+      "lib/challenge/result.js": () => import("../lib/challenge/result.js"),
+      "lib/challenge/room.js": () => import("../lib/challenge/room.js"),
+      "lib/challenge/state.js": () => import("../lib/challenge/state.js"),
+      "api/challenge/[action].js": () => import("./challenge/[action].js")
+    })
 };
 
 // بررسی کوکی نشست؛ فقط اسم کوکی‌ها و وضعیت اعتبار نشون داده می‌شه، نه مقدارها
@@ -214,4 +299,4 @@ export default async function handler(req, res) {
     process.off("unhandledRejection", onRejection);
     process.off("uncaughtException", onException);
   }
-        }
+  }
