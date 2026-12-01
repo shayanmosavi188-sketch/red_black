@@ -275,7 +275,7 @@ async function loadRankingWeights() {
 
   if (!response.ok || !result?.success) {
     throw new Error(
-      result?.message || "دریافت جدول رتبه‌بندی ناموفق بود."
+      `${result?.message || "دریافت جدول رتبه‌بندی ناموفق بود."} [ranking ${response.status}]`
     );
   }
 
@@ -308,7 +308,7 @@ async function loadProfiles() {
 
     if (!usersResponse.ok || !result?.success) {
       throw new Error(
-        result?.message || "دریافت اطلاعات ناموفق بود."
+        `${result?.message || "دریافت اطلاعات ناموفق بود."} [users ${usersResponse.status}]`
       );
     }
 
@@ -750,4 +750,3 @@ async function initializePage() {
 }
 
 initializePage();
-
