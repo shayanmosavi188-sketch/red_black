@@ -5,6 +5,7 @@
 // /api/debug                  → بالا آمدن فایل‌ها و متغیرها (بدون اتصال به دیتابیس)
 // /api/debug?only=<اسم تست>   → فقط همون تست (اگه تابع بمیره، همون تست مقصره)
 // تست‌ها: session_token, bcrypt, firestore_read, firestore_write, rate_limit, login
+// /api/debug?only=cookie     → آیا مرورگر کوکی ورود رو می‌فرسته و معتبره؟ (بعد از ورود باز کن)
 // ==============================
 
 function describe(value) {
@@ -106,6 +107,28 @@ const tests = {
   login: runLogin
 };
 
+// بررسی کوکی نشست؛ فقط اسم کوکی‌ها و وضعیت اعتبار نشون داده می‌شه، نه مقدارها
+async function inspectCookie(req) {
+  const session = await import("../lib/session.js");
+
+  const header = req.headers.cookie || "";
+
+  const names = header
+    .split(";")
+    .map((part) => part.split("=")[0].trim())
+    .filter(Boolean);
+
+  const raw = session.getSessionToken(req);
+
+  return {
+    host: req.headers.host || null,
+    protocol: req.headers["x-forwarded-proto"] || null,
+    cookie_names_received: names,
+    session_cookie_present: Boolean(raw),
+    session_cookie_valid: Boolean(raw && session.verifySessionToken(raw))
+  };
+}
+
 async function checkModules() {
   const modules = {};
 
@@ -166,6 +189,9 @@ export default async function handler(req, res) {
     if (!only) {
       result.modules = await checkModules();
       result.hint = "برای تست‌های واقعی: /api/debug?only=" + Object.keys(tests).join(" یا ");
+    } else if (only === "cookie") {
+      result.test = "cookie";
+      result.result = await check(() => inspectCookie(req));
     } else if (Object.prototype.hasOwnProperty.call(tests, only)) {
       result.test = only;
 
@@ -188,4 +214,4 @@ export default async function handler(req, res) {
     process.off("unhandledRejection", onRejection);
     process.off("uncaughtException", onException);
   }
-}
+        }
