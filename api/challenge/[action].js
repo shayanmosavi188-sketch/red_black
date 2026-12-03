@@ -1,21 +1,16 @@
-import advance from "../../lib/challenge/advance.js";
-import answer from "../../lib/challenge/answer.js";
-import create from "../../lib/challenge/create.js";
-import incoming from "../../lib/challenge/incoming.js";
-import respond from "../../lib/challenge/respond.js";
-import result from "../../lib/challenge/result.js";
-import room from "../../lib/challenge/room.js";
-import state from "../../lib/challenge/state.js";
 import { attachSessionToHeaders } from "../../lib/session.js";
-const handlers = {
-  advance,
-  answer,
-  create,
-  incoming,
-  respond,
-  result,
-  room,
-  state
+
+// هر بخش چالش فقط وقتی لازم شد بارگذاری می‌شه؛
+// اگه یکی از فایل‌ها مشکل داشته باشه، فقط همون بخش خطا می‌ده، نه همه‌ی بخش‌ها.
+// (مسیرها باید ثابت نوشته بشن تا Vercel فایل‌ها رو توی بسته بذاره.)
+const loaders = {
+  answer: () => import("../../lib/challenge/answer.js"),
+  create: () => import("../../lib/challenge/create.js"),
+  incoming: () => import("../../lib/challenge/incoming.js"),
+  respond: () => import("../../lib/challenge/respond.js"),
+  result: () => import("../../lib/challenge/result.js"),
+  room: () => import("../../lib/challenge/room.js"),
+  state: () => import("../../lib/challenge/state.js")
 };
 
 export default async function handler(req, res) {
@@ -25,14 +20,32 @@ export default async function handler(req, res) {
     ? req.query.action[0]
     : req.query.action;
 
-  const run = Object.prototype.hasOwnProperty.call(handlers, action)
-    ? handlers[action]
+  const load = Object.prototype.hasOwnProperty.call(loaders, action)
+    ? loaders[action]
     : null;
 
-  if (!run) {
+  if (!load) {
     return res.status(404).json({
       success: false,
       message: "مسیر پیدا نشد."
+    });
+  }
+
+  let run;
+
+  try {
+    const module = await load();
+
+    run = module.default;
+  } catch (error) {
+    console.error("Challenge module load error (" + action + "):", error);
+
+    // موقت: دلیل خطا برای پیدا کردن فایل خراب (بعد از رفع مشکل می‌شه حذفش کرد)
+    return res.status(500).json({
+      success: false,
+      message:
+        "بخش «" + action + "» بالا نیامد: " +
+        String((error && error.message) || error).slice(0, 200)
     });
   }
 
