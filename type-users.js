@@ -7,15 +7,16 @@ const profileContainer = document.getElementById("profileContainer");
 
 const userName = document.getElementById("userName");
 const userAge = document.getElementById("userAge");
-const avatarLetter = document.getElementById("avatarLetter");
+const userBio = document.getElementById("userBio");
 
 const similarityPercent = document.getElementById("similarityPercent");
-const similarityBar = document.getElementById("similarityBar");
-const commonCount = document.getElementById("commonCount");
+const heartStopFill = document.getElementById("heartStopFill");
+const heartStopEmpty = document.getElementById("heartStopEmpty");
 
-const commonFeatures = document.getElementById("commonFeatures");
-const differentFeatures = document.getElementById("differentFeatures");
-const aiDescription = document.getElementById("aiDescription");
+const typeFeatures = document.getElementById("typeFeatures");
+const redFlagFeatures = document.getElementById("redFlagFeatures");
+const moreTypesBtn = document.getElementById("moreTypesBtn");
+const moreFlagsBtn = document.getElementById("moreFlagsBtn");
 
 const rank = document.getElementById("rank");
 
@@ -23,6 +24,14 @@ const nextButton = document.getElementById("nextButton");
 const chatButton = document.getElementById("chatButton");
 const challengeButton = document.getElementById("challengeButton");
 const backButton = document.getElementById("backButton");
+
+// دعوت دوست به بازی
+const inviteFriendButton = document.getElementById("inviteFriendButton");
+const inviteBox = document.getElementById("inviteBox");
+const inviteLink = document.getElementById("inviteLink");
+const copyInviteButton = document.getElementById("copyInviteButton");
+const shareInviteButton = document.getElementById("shareInviteButton");
+const inviteStatus = document.getElementById("inviteStatus");
 
 // عناصر دعوت‌ها
 const incomingChallengesSection = document.getElementById(
@@ -94,128 +103,279 @@ function createFeatureMap(details = []) {
   return map;
 }
 
-// استخراج ویژگی‌های مشترک
-function getSharedFeatures(myDetails, otherDetails) {
-  const mine = createFeatureMap(myDetails);
-  const theirs = createFeatureMap(otherDetails);
+// اعداد فارسی
+const fa = value => Number(value).toLocaleString("fa-IR");
 
-  return [...mine.keys()].filter(code => theirs.has(code));
-}
-
-// محاسبه امتیاز وزنی
+// محاسبه شباهت: امتیاز وزنی (برای مرتب‌سازی) و درصد شباهت (برای قلب)
 function calculateSimilarity(myDetails, otherDetails) {
   const mine = createFeatureMap(myDetails);
   const theirs = createFeatureMap(otherDetails);
 
-  const common = [];
-  const different = [];
-
-  const sharedCodes = [...mine.keys()].filter(
-    code => theirs.has(code)
+  const sharedCodes = new Set(
+    [...mine.keys()].filter(code => theirs.has(code))
   );
 
   let score = 0;
 
   sharedCodes.forEach(code => {
-    const feature = mine.get(code);
-
     score += Number(rankingWeights[code] || 0);
-
-    common.push({
-      category: "ویژگی مشترک",
-      label: feature?.label || code,
-      code
-    });
   });
 
-  mine.forEach((item, code) => {
-    if (!theirs.has(code)) {
-      different.push({
-        category: "ویژگی‌های تو",
-        label: item.label
-      });
-    }
-  });
+  // درصد شباهت = ویژگی‌های مشترک نسبت به کل ویژگی‌های دو نفر
+  const union = mine.size + theirs.size - sharedCodes.size;
 
-  theirs.forEach((item, code) => {
-    if (!mine.has(code)) {
-      different.push({
-        category: "ویژگی‌های کاربر",
-        label: item.label
-      });
-    }
-  });
+  const percent = union > 0
+    ? Math.round((sharedCodes.size / union) * 100)
+    : 0;
 
   return {
     score,
-    common,
-    different,
-    percentage: 0
+    sharedCodes,
+    percent
   };
 }
 
-// محاسبه نوار امتیاز نسبی
-function calculateDisplayPercentage(score) {
-  if (maxPositiveScore <= 0) return 0;
+// =====================================
+// متن کوتاه درباره‌ی کاربر
+// =====================================
 
-  return Math.max(
-    0,
-    Math.min(100, Math.round((score / maxPositiveScore) * 100))
-  );
+const PERSONALITY_PHRASES = {
+  funny: "خیلی شوخ‌طبع و اهل خنده‌ست 😂",
+  calm: "آروم و خونسرده 🌿",
+  social: "اجتماعی و خوش‌صحبته 🗣️",
+  shy: "یه کم خجالتی و کم‌حرفه 🙈",
+  independent: "مستقل و خودساخته‌ست 💪",
+  creative: "خلاق و پر از ایده‌ست 💡",
+  leader: "معمولاً لیدر جمعه 😎",
+  listener: "شنونده‌ی خوبیه 👂",
+  joker: "مسئول خنده‌ی جمعه 😂",
+  observer: "اول همه‌چی رو زیر نظر می‌گیره 👀",
+  talkative: "با همه گرم می‌گیره 💬",
+  quiet: "آروم و کم‌سروصداست 🌙",
+  planner: "اهل برنامه‌ریزیه 📅",
+  adventurous: "ماجراجو و کنجکاوه ✈️",
+  logical: "منطقی فکر می‌کنه 🧠",
+  emotional: "احساساتی و دل‌نازکه ❤️",
+  solution: "همیشه دنبال راه‌حله 🔍",
+  patient: "صبور و آرومه 🌱",
+  talk: "اهل مشورت و گفتگوئه 💬",
+  ambitious: "هدفمند و بلندپروازه 🚀",
+  sensitive: "حساس و همدله 💗",
+  organized: "منظم و برنامه‌ریزه 📅",
+  spontaneous: "اهل اتفاق‌های یهوییه 🎉",
+  perfectionist: "دقیق و کمال‌گراست ✨",
+  disciplined: "منظم و باانضباطه 📅",
+  consult: "اهل مشورته 💬",
+  persistent: "تا آخرش پای کاره 💪"
+};
+
+function getWho(user) {
+  if (user.gender === "male") return "پسره";
+  if (user.gender === "female") return "دختره";
+
+  return "این کاربر";
 }
 
-// نمایش ویژگی‌ها
-function renderFeatures(container, items, emptyText) {
-  if (!container) return;
+function buildBio(user) {
+  const who = getWho(user);
+  const traits = Array.isArray(user.profileTraits) ? user.profileTraits : [];
 
+  const personality = traits.find(
+    item =>
+      item.category === "personality" &&
+      Object.prototype.hasOwnProperty.call(PERSONALITY_PHRASES, item.optionId)
+  );
+
+  const interest = traits.find(
+    item => item.category === "interests" && item.label
+  );
+
+  const parts = [];
+
+  if (personality) {
+    parts.push(`${who} ${PERSONALITY_PHRASES[personality.optionId]}`);
+  } else if (user.myProfile?.personality?.[0]) {
+    parts.push(`${who}: ${user.myProfile.personality[0]}`);
+  }
+
+  if (interest) {
+    parts.push(`علاقه‌ش: ${interest.label}`);
+  }
+
+  return parts.length
+    ? parts.join(" • ")
+    : `${who} هنوز پروفایلش رو کامل نکرده 🤫`;
+}
+
+// =====================================
+// ویژگی‌ها و رد فلگ
+// =====================================
+
+const TYPE_LIMIT = 3;
+const FLAG_LIMIT = 1;
+
+let typesExpanded = false;
+let flagsExpanded = false;
+let currentLists = { types: [], flags: [] };
+
+function getFeatureLists(user, sharedCodes) {
+  const details = Array.isArray(user.profileDetails)
+    ? user.profileDetails
+    : [];
+
+  const valid = details.filter(
+    item => item && typeof item.label === "string" && item.label
+  );
+
+  // ویژگی‌های مشترک با خودت اول نشون داده می‌شن
+  const types = valid
+    .filter(item => item.category === "type")
+    .map(item => ({
+      label: item.label,
+      shared: sharedCodes.has(item.code)
+    }))
+    .sort((a, b) => Number(b.shared) - Number(a.shared));
+
+  const flags = valid
+    .filter(item => item.category === "redFlag")
+    .map(item => ({ label: item.label, shared: false }));
+
+  return { types, flags };
+}
+
+function renderChips(container, items, limit, expanded, extraClass, emptyText) {
   container.replaceChildren();
 
   if (!items.length) {
     const empty = document.createElement("p");
-    empty.className = "feature-item";
+    empty.className = "feature-empty";
     empty.textContent = emptyText;
     container.appendChild(empty);
     return;
   }
 
-  items.slice(0, 12).forEach(item => {
+  const visible = expanded ? items : items.slice(0, limit);
+
+  visible.forEach(item => {
     const element = document.createElement("span");
 
     element.className = "feature-item";
 
-    element.textContent = item.category
-      ? `${item.category}: ${item.label}`
-      : item;
+    if (item.shared) element.classList.add("shared");
+    if (extraClass) element.classList.add(extraClass);
+
+    element.textContent = item.label;
 
     container.appendChild(element);
   });
 }
 
-// توضیح اختصاصی
-function createDescription(user, result) {
-  const name = user.firstName || "این کاربر";
-  const count = result.common.length;
-
-  if (result.score > 0 && count >= 8) {
-    return `خب! 😎 تو و ${name} ویژگی‌های مشترک ارزشمندی دارید. امتیاز وزنی این پروفایل هم بالاست!`;
+function updateMoreButton(button, total, limit, expanded) {
+  if (total <= limit) {
+    button.hidden = true;
+    return;
   }
 
-  if (result.score > 0 && count >= 4) {
-    return `${name} چند ویژگی مشترک با وزن مثبت با تو داره! 👀`;
-  }
+  button.hidden = false;
 
-  if (result.score < 0) {
-    return `بر اساس تجربه ثبت‌شده کاربران، ویژگی‌های مشترک این پروفایل فعلاً امتیاز منفی دارن.`;
-  }
-
-  if (count > 0) {
-    return `تو و ${name} چند ویژگی مشترک دارید؛ اما وزن فعلی اون‌ها صفره. ✨`;
-  }
-
-  return `فعلاً ویژگی مشترکی پیدا نکردیم؛ شاید تفاوت سلیقه‌هاتون جالب باشه!`;
+  button.textContent = expanded
+    ? "کمتر"
+    : `بیشتر (${fa(total - limit)}+)`;
 }
 
+function renderFeatureGroups() {
+  renderChips(
+    typeFeatures,
+    currentLists.types,
+    TYPE_LIMIT,
+    typesExpanded,
+    "",
+    "تایپی ثبت نکرده."
+  );
+
+  renderChips(
+    redFlagFeatures,
+    currentLists.flags,
+    FLAG_LIMIT,
+    flagsExpanded,
+    "flag",
+    "رد فلگی ثبت نکرده."
+  );
+
+  updateMoreButton(
+    moreTypesBtn,
+    currentLists.types.length,
+    TYPE_LIMIT,
+    typesExpanded
+  );
+
+  updateMoreButton(
+    moreFlagsBtn,
+    currentLists.flags.length,
+    FLAG_LIMIT,
+    flagsExpanded
+  );
+}
+
+moreTypesBtn.addEventListener("click", () => {
+  typesExpanded = !typesExpanded;
+  renderFeatureGroups();
+});
+
+moreFlagsBtn.addEventListener("click", () => {
+  flagsExpanded = !flagsExpanded;
+  renderFeatureGroups();
+});
+
+// =====================================
+// قلب درصد شباهت
+// =====================================
+
+let heartFrame = null;
+
+function setHeart(percent) {
+  const clamped = Math.min(100, Math.max(0, percent));
+  const offset = String(clamped / 100);
+
+  heartStopFill.setAttribute("offset", offset);
+  heartStopEmpty.setAttribute("offset", offset);
+
+  similarityPercent.textContent = `${fa(Math.round(clamped))}٪`;
+}
+
+function animateHeart(target) {
+  cancelAnimationFrame(heartFrame);
+
+  const reduceMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (reduceMotion) {
+    setHeart(target);
+    return;
+  }
+
+  const startTime = performance.now();
+  const duration = 700;
+
+  const tick = now => {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+
+    setHeart(target * eased);
+
+    if (progress < 1) {
+      heartFrame = requestAnimationFrame(tick);
+    }
+  };
+
+  heartFrame = requestAnimationFrame(tick);
+}
+
+// =====================================
 // نمایش کارت کاربر
+// =====================================
+
 function showProfile(index) {
   if (!profiles.length) return;
 
@@ -229,38 +389,24 @@ function showProfile(index) {
   userName.textContent =
     `${user.firstName || ""} ${user.lastName || ""}`.trim() || "کاربر";
 
-  userAge.textContent =
-    user.age ? `${user.age} ساله` : "";
+  userAge.textContent = [
+    user.age ? `${fa(user.age)} ساله` : "",
+    user.userId ? `@${user.userId}` : ""
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-  avatarLetter.textContent =
-    user.firstName?.charAt(0) || "?";
-
-  similarityPercent.textContent =
-    `${result.score} امتیاز`;
-
-  similarityBar.style.width =
-    `${calculateDisplayPercentage(result.score)}%`;
-
-  commonCount.textContent =
-    `${result.common.length} ویژگی مشترک پیدا کردیم! 🎉`;
+  userBio.textContent = buildBio(user);
 
   rank.textContent =
-    `پروفایل ${currentIndex + 1} از ${profiles.length}`;
+    `پروفایل ${fa(currentIndex + 1)} از ${fa(profiles.length)}`;
 
-  renderFeatures(
-    commonFeatures,
-    result.common,
-    "فعلاً ویژگی مشترکی ثبت نشده!"
-  );
+  currentLists = getFeatureLists(user, result.sharedCodes);
+  typesExpanded = false;
+  flagsExpanded = false;
 
-  renderFeatures(
-    differentFeatures,
-    result.different,
-    "ویژگی متفاوتی ثبت نشده!"
-  );
-
-  aiDescription.textContent =
-    createDescription(user, result);
+  renderFeatureGroups();
+  animateHeart(result.percent);
 
   nextButton.textContent =
     currentIndex === profiles.length - 1
@@ -343,7 +489,8 @@ async function loadProfiles() {
 
     // مرتب‌سازی بر اساس مجموع وزن ویژگی‌های مشترک
     profiles.sort((a, b) =>
-      b.similarity.score - a.similarity.score
+      (b.similarity.score - a.similarity.score) ||
+      (b.similarity.percent - a.similarity.percent)
     );
 
     maxPositiveScore = Math.max(
@@ -708,6 +855,77 @@ async function respondToChallenge(
     rejectButton.disabled = false;
   }
 }
+
+// =====================================
+// دعوت دوست به بازی (لینک قابل کپی)
+// =====================================
+
+function buildInviteLink() {
+  const base = `${window.location.origin}/invite.html`;
+  const ref = currentUser?.userId;
+
+  return ref ? `${base}?ref=${encodeURIComponent(ref)}` : base;
+}
+
+function showInviteStatus(text) {
+  inviteStatus.textContent = text;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    // مرورگرهای قدیمی‌تر
+    try {
+      inviteLink.focus();
+      inviteLink.select();
+      inviteLink.setSelectionRange(0, text.length);
+
+      return document.execCommand("copy");
+    } catch (fallbackError) {
+      return false;
+    }
+  }
+}
+
+inviteFriendButton.addEventListener("click", () => {
+  const willOpen = inviteBox.hidden;
+
+  inviteBox.hidden = !willOpen;
+
+  if (!willOpen) return;
+
+  inviteLink.value = buildInviteLink();
+  showInviteStatus("");
+
+  shareInviteButton.hidden = typeof navigator.share !== "function";
+});
+
+copyInviteButton.addEventListener("click", async () => {
+  const copied = await copyText(inviteLink.value);
+
+  showInviteStatus(
+    copied
+      ? "لینک کپی شد ✓"
+      : "کپی خودکار انجام نشد؛ لینک رو نگه دار و دستی کپی کن."
+  );
+});
+
+shareInviteButton.addEventListener("click", async () => {
+  try {
+    await navigator.share({
+      title: "Red Black",
+      text: "بیا یه بازی باحال بکنیم 😈",
+      url: inviteLink.value
+    });
+  } catch (error) {
+    // کاربر ارسال رو لغو کرده؛ کاری لازم نیست
+  }
+});
+
+// کلیک روی خود لینک همه‌ی متن رو انتخاب می‌کنه
+inviteLink.addEventListener("focus", () => inviteLink.select());
 
 // اتصال دکمه‌ها
 nextButton.addEventListener("click", handleNextProfile);
