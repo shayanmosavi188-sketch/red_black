@@ -1,4 +1,5 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
+import { startNotifications } from "./notify.js";
 
 // عناصر صفحه
 const myAvatar = document.getElementById("myAvatar");
@@ -136,7 +137,7 @@ async function sendChallengeInvitation() {
     startButton.textContent = "دعوت ارسال شد ✓";
 
     showMessage(
-      "دعوت با موفقیت ارسال شد! منتظر پاسخ بازیکن دوم بمون. 🔥",
+      "دعوت ارسال شد! به‌محض اینکه جواب بده، همین‌جا بالای صفحه بهت خبر می‌دیم. 🔥",
       "success"
     );
 
@@ -183,7 +184,7 @@ async function initializePage() {
 
   loadCurrentUser(user);
   loadOpponent();
+  startNotifications();
 }
 
 initializePage();
-
