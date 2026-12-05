@@ -1,0 +1,117 @@
+/* ===== Red Black | اعلان‌های بالای صفحه (قبول/رد چالش، ورود دوست با لینک) ===== */
+
+.notify-stack {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, calc(100% - 20px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.notify-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  direction: rtl;
+  font-family: inherit;
+  color: #fff;
+  background: radial-gradient(circle at 85% 0%, #6a0000, #1c0000 70%, #000);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 122, 147, .55),
+    0 12px 40px rgba(0, 0, 0, .6),
+    0 0 30px rgba(255, 43, 71, .25);
+  pointer-events: auto;
+  animation: notifyIn .35s cubic-bezier(.2, .8, .2, 1);
+}
+
+.notify-icon {
+  flex-shrink: 0;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.notify-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.notify-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.notify-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform .15s ease, filter .2s ease;
+}
+
+.notify-btn:active {
+  transform: scale(.97);
+}
+
+.notify-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.notify-btn.primary {
+  color: #fff;
+  background: #aa0000;
+  border: none;
+  box-shadow: 0 4px 14px rgba(170, 0, 0, .5);
+}
+
+.notify-btn.ghost {
+  color: #ff7a93;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid rgba(255, 122, 147, .5);
+}
+
+@keyframes notifyIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .notify-card {
+    flex-wrap: wrap;
+  }
+
+  .notify-actions {
+    width: 100%;
+  }
+
+  .notify-btn {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notify-card {
+    animation: none;
+  }
+}
