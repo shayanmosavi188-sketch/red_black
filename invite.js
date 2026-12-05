@@ -524,7 +524,21 @@ function rememberInviter() {
     const ref = new URLSearchParams(window.location.search).get("ref");
 
     if (ref && /^[a-z0-9_]{3,30}$/.test(ref.toLowerCase())) {
-      sessionStorage.setItem("redBlackInviter", ref.toLowerCase());
+      const inviter = ref.toLowerCase();
+
+      sessionStorage.setItem("redBlackInviter", inviter);
+
+      // فقط یک بار برای هر لینک (تا با رفرش صفحه چند اعلان ساخته نشه)
+      if (sessionStorage.getItem("redBlackInviteVisitSent") !== inviter) {
+        sessionStorage.setItem("redBlackInviteVisitSent", inviter);
+
+        fetch("/api/profile?action=invite_visit", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ref: inviter })
+        }).catch(() => {});
+      }
     }
   } catch (error) {
     console.warn(error);
