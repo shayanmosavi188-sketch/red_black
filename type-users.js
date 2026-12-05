@@ -1,5 +1,4 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
-
 // عناصر صفحه
 const loadingMessage = document.getElementById("loadingMessage");
 const message = document.getElementById("message");
