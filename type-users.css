@@ -97,7 +97,7 @@ button {
   color: var(--pink);
 }
 
-/* ===== Profile card ===== */
+/* ===== Profile card (همه‌چیز توی یک کارت) ===== */
 
 #profileContainer {
   animation: appear .45s ease;
@@ -116,187 +116,158 @@ button {
 
 .profile-card {
   position: relative;
-  padding: 22px 20px 26px;
-  background: rgba(0, 0, 0, .35);
-  border: 1px solid rgba(255, 255, 255, .09);
+  padding: 20px 18px 20px;
+  background: rgba(0, 0, 0, .38);
+  border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 28px;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-/* the heart is the hero: gradient outline + soft glow */
+/* قلب + نام */
 
-.profile-avatar {
-  position: relative;
+.card-head {
   display: flex;
-  justify-content: center;
   align-items: center;
-  width: min(100%, 360px);
-  height: 330px;
-  margin: 0 auto 18px;
+  gap: 16px;
 }
 
-.profile-avatar::before {
-  content: "";
+.heart-meter {
+  position: relative;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 0 14px rgba(255, 43, 71, .35));
+}
+
+.heart-meter svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.heart-outline {
+  fill: none;
+  stroke: rgba(255, 190, 190, .6);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.heart-meter strong {
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-width='1.3' stroke-linejoin='round'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffbebe'/%3E%3Cstop offset='1' stop-color='%23ff2b47'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath stroke='url(%23g)' d='M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  opacity: .75;
-  filter: drop-shadow(0 0 18px rgba(255, 43, 71, .45));
-}
-
-.profile-avatar span {
-  position: relative;
-  z-index: 1;
-  font-size: 64px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 8px;
+  font-size: 19px;
   font-weight: 900;
-  color: rgba(255, 255, 255, .9);
-  text-shadow: 0 0 25px rgba(255, 122, 147, .45);
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
 }
 
 .person-info {
-  margin-bottom: 22px;
-  text-align: right;
+  flex: 1;
+  min-width: 0;
 }
 
 .person-info h2 {
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 900;
-  line-height: 1.5;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .person-info p {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 
-.person-caption {
-  display: inline-block;
-  margin-top: 12px;
-  padding: 7px 14px;
-  font-size: 12px;
-  color: var(--pink);
+/* متن کوتاه */
+
+.user-bio {
+  margin-top: 16px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 2.1;
+  color: #f0e0e3;
+  background: rgba(0, 0, 0, .4);
+  border-right: 3px solid var(--pink);
+  border-radius: 14px;
+}
+
+/* ویژگی‌ها و رد فلگ */
+
+.features-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 14px;
   background: rgba(0, 0, 0, .45);
   border: 1px solid rgba(255, 122, 147, .25);
   border-radius: 20px;
 }
 
-/* ===== Similarity ===== */
-
-.similarity-box {
-  margin-bottom: 24px;
-  padding: 20px 18px;
-  text-align: center;
-  background: rgba(0, 0, 0, .5);
-  border: 1px solid rgba(255, 122, 147, .25);
-  border-radius: 22px;
+.feature-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
-.similarity-label {
-  display: block;
-  font-size: 13px;
-  color: #e7c4ca;
-}
-
-.similarity-box strong {
-  display: block;
-  margin: 8px 0 14px;
-  font-size: 48px;
-  font-weight: 900;
-  line-height: 1.3;
-  background: linear-gradient(180deg, #fff, var(--pink));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.progress-track {
-  height: 8px;
-  background: rgba(0, 0, 0, .6);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-#similarityBar {
-  width: 0;
-  height: 100%;
-  background: linear-gradient(90deg, #aa0000, var(--pink));
-  border-radius: 20px;
-  box-shadow: 0 0 12px rgba(255, 122, 147, .6);
-  transition: width .8s ease;
-}
-
-.similarity-box p {
-  margin-top: 12px;
-  font-size: 12px;
-  color: #c5a6ac;
-}
-
-/* ===== Sections / chips ===== */
-
-.section {
-  margin-top: 24px;
-}
-
-.section h3,
-.ai-intro h3 {
-  margin-bottom: 8px;
-  font-size: 16px;
+.feature-group-head h3 {
+  font-size: 14px;
   font-weight: 800;
 }
 
-.section-caption {
-  margin-bottom: 12px;
-  font-size: 12px;
-  line-height: 2;
-  color: var(--muted);
+.more-btn {
+  padding: 5px 13px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pink);
+  background: transparent;
+  border: 1px solid rgba(255, 122, 147, .45);
+  border-radius: 20px;
+  transition: background .2s ease;
 }
 
-#commonFeatures,
-#differentFeatures {
+.more-btn:hover {
+  background: rgba(255, 122, 147, .12);
+}
+
+.feature-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .feature-item {
-  padding: 9px 14px;
+  padding: 8px 12px;
   font-size: 12px;
+  line-height: 1.7;
   color: #eee;
   background: var(--field);
   border: 1px solid var(--field-line);
-  border-radius: 14px;
+  border-radius: 13px;
 }
 
-#commonFeatures .feature-item {
+.feature-item.shared {
   color: #9ce5b1;
   background: rgba(20, 60, 35, .45);
   border-color: #285d3a;
 }
 
-#differentFeatures .feature-item {
+.feature-item.flag {
   color: var(--pink);
-  background: rgba(0, 0, 0, .5);
   border-color: rgba(255, 122, 147, .35);
 }
 
-.ai-intro {
-  margin-top: 26px;
-  padding: 18px;
-  background: rgba(0, 0, 0, .5);
-  border: 1px solid rgba(255, 122, 147, .25);
-  border-radius: 20px;
-}
-
-.ai-intro h3 {
-  color: var(--pink);
-}
-
-.ai-intro p {
-  font-size: 13px;
-  line-height: 2.3;
-  color: #e4d5d8;
+.feature-empty {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* ===== Buttons ===== */
@@ -304,20 +275,21 @@ button {
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 18px;
 }
 
 #chatButton,
+#challengeButton,
+#inviteFriendButton,
 #nextButton,
-#backButton,
-#challengeButton {
+#backButton {
   width: 100%;
-  min-height: 58px;
-  padding: 14px;
+  min-height: 54px;
+  padding: 12px;
   font-size: 14px;
   font-weight: 800;
-  border-radius: 18px;
+  border-radius: 16px;
   transition: transform .15s ease, filter .2s ease, border-color .2s ease;
 }
 
@@ -331,6 +303,12 @@ button {
   color: var(--pink);
   background: rgba(0, 0, 0, .6);
   border: 1.5px solid var(--pink);
+}
+
+#inviteFriendButton {
+  color: var(--pink);
+  background: rgba(0, 0, 0, .45);
+  border: 1.5px dashed rgba(255, 122, 147, .6);
 }
 
 #nextButton {
@@ -348,6 +326,7 @@ button {
 
 #chatButton:hover,
 #challengeButton:hover,
+#inviteFriendButton:hover,
 #nextButton:hover,
 #backButton:hover {
   filter: brightness(1.2);
@@ -356,9 +335,95 @@ button {
 
 #chatButton:active,
 #challengeButton:active,
+#inviteFriendButton:active,
 #nextButton:active,
 #backButton:active {
   transform: scale(.98);
+}
+
+#chatButton:disabled,
+#challengeButton:disabled,
+#nextButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* لینک دعوت دوست */
+
+.invite-box {
+  padding: 14px;
+  background: rgba(0, 0, 0, .5);
+  border: 1px dashed rgba(255, 122, 147, .45);
+  border-radius: 16px;
+  animation: appear .3s ease;
+}
+
+.invite-hint {
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 2;
+  color: #d3bfc4;
+}
+
+.invite-row {
+  display: flex;
+  gap: 8px;
+}
+
+#inviteLink {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+  color: #fff;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  outline: none;
+}
+
+#inviteLink:focus {
+  border-color: var(--pink);
+}
+
+#copyInviteButton,
+#shareInviteButton {
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 12px;
+  transition: transform .15s ease, filter .2s ease;
+}
+
+#copyInviteButton {
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 4px 14px var(--red-glow);
+}
+
+#shareInviteButton {
+  color: var(--pink);
+  background: rgba(0, 0, 0, .6);
+  border: 1px solid var(--pink);
+}
+
+#copyInviteButton:active,
+#shareInviteButton:active {
+  transform: scale(.97);
+}
+
+#inviteStatus {
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #9ce5b1;
 }
 
 /* ===== Challenge invitations ===== */
@@ -544,26 +609,28 @@ button:focus-visible {
   }
 
   .profile-card {
-    padding: 18px 14px 22px;
+    padding: 16px 14px 18px;
   }
 
-  .profile-avatar {
-    height: 260px;
+  .heart-meter {
+    width: 80px;
+    height: 80px;
   }
 
-  .profile-avatar span {
-    font-size: 50px;
+  .heart-meter strong {
+    font-size: 16px;
   }
 
   .person-info h2 {
-    font-size: 28px;
+    font-size: 22px;
   }
 
   #chatButton,
+  #challengeButton,
+  #inviteFriendButton,
   #nextButton,
-  #backButton,
-  #challengeButton {
-    min-height: 54px;
+  #backButton {
+    min-height: 50px;
     font-size: 13px;
   }
 }
@@ -571,5 +638,13 @@ button:focus-visible {
 @media (max-width: 380px) {
   .challenge-invitation-actions button {
     font-size: 11px;
+  }
+
+  .invite-row {
+    flex-wrap: wrap;
+  }
+
+  #inviteLink {
+    flex-basis: 100%;
   }
 }
