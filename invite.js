@@ -518,7 +518,21 @@ registrationButton.addEventListener("click", () => {
 // شروع بازی
 // =====================================
 
+// کسی که لینک دعوت رو فرستاده (?ref=شناسه) برای استفاده‌ی بعدی نگه داشته می‌شه
+function rememberInviter() {
+  try {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+
+    if (ref && /^[a-z0-9_]{3,30}$/.test(ref.toLowerCase())) {
+      sessionStorage.setItem("redBlackInviter", ref.toLowerCase());
+    }
+  } catch (error) {
+    console.warn(error);
+  }
+}
+
 async function initializeGame() {
+  rememberInviter();
   loadProgress();
 
   try {
@@ -552,4 +566,3 @@ async function initializeGame() {
 }
 
 initializeGame();
-
