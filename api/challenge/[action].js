@@ -7,6 +7,7 @@ const loaders = {
   answer: () => import("../../lib/challenge/answer.js"),
   create: () => import("../../lib/challenge/create.js"),
   incoming: () => import("../../lib/challenge/incoming.js"),
+  notifications: () => import("../../lib/challenge/notifications.js"),
   respond: () => import("../../lib/challenge/respond.js"),
   result: () => import("../../lib/challenge/result.js"),
   room: () => import("../../lib/challenge/room.js"),
