@@ -43,6 +43,25 @@ function getProfile(data) {
   };
 }
 
+// ویژگی‌های پروفایل شخصی هر کاربر (فقط شناسه‌ی گزینه و برچسب)
+function getProfileTraits(data) {
+  const details = Array.isArray(data.profileDetails) ? data.profileDetails : [];
+
+  return details
+    .filter(
+      (item) =>
+        item &&
+        typeof item.optionId === "string" &&
+        typeof item.category === "string"
+    )
+    .slice(0, 72)
+    .map((item) => ({
+      category: item.category,
+      optionId: item.optionId,
+      label: typeof item.label === "string" ? item.label : ""
+    }));
+}
+
 function formatUser(doc) {
   const data = doc.data();
 
@@ -53,6 +72,7 @@ function formatUser(doc) {
     gender: data.gender || "",
     age: data.age || null,
     myProfile: getProfile(data),
+    profileTraits: getProfileTraits(data),
     profileDetails: getProfileDetails(data)
   };
 }
