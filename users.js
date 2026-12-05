@@ -1,4 +1,5 @@
 import { getCurrentUser, logout, apiFetch } from "./auth-client.js";
+import { startNotifications } from "./notify.js";
 
 const userList = document.getElementById("userList");
 const loadingMessage = document.getElementById("loadingMessage");
@@ -96,6 +97,8 @@ async function loadUsers() {
     window.location.href = "login.html";
     return;
   }
+
+  startNotifications();
 
   try {
     loadingMessage.textContent = "در حال دریافت کاربران...";
