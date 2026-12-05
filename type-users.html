@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 
@@ -16,22 +15,16 @@
 
   <main class="page-container">
 
-   <header class="page-header">
+    <header class="page-header">
+      <span class="eyebrow">🔥 RED BLACK</span>
 
-  <a href="./invite.html" class="invite-button">
-    🎮 بازی دعوتی
-  </a>
+      <h1>ببین کی افتاده تو تایپت! 😈</h1>
 
-  <span class="eyebrow">🔥 RED BLACK</span>
-
-  <h1>ببین کی افتاده تو تایپت! 😈</h1>
-
-  <p>
-    یه کم کنجکاوی کن...
-    شاید یه آدم جالب اینجاست که کلی نقطه مشترک باهات داره! 👀
-  </p>
-
-   </header>
+      <p>
+        یه کم کنجکاوی کن...
+        شاید یه آدم جالب اینجاست که کلی نقطه مشترک باهات داره! 👀
+      </p>
+    </header>
 
     <div id="loadingMessage" class="loading">
       داریم می‌گردیم ببینیم کی بهت میاد... 🔍
@@ -52,7 +45,6 @@
         <div id="incomingChallengesMessage"></div>
 
         <div id="incomingChallengesList"></div>
-
       </div>
 
     </section>
@@ -61,87 +53,111 @@
 
       <div class="top-info">
         <span>YOUR TYPE 💋</span>
-        <span id="rank">تایپ شماره ۱</span>
+        <span id="rank">پروفایل ۱ از ۱</span>
       </div>
 
+      <!-- همه‌چیز توی یک کارت -->
       <article class="profile-card">
 
-        <div class="profile-avatar">
-          <span id="avatarLetter">R</span>
-        </div>
+        <!-- قلب درصد شباهت + نام -->
+        <header class="card-head">
 
-        <div class="person-info">
-          <h2 id="userName"></h2>
-          <p id="userAge"></p>
+          <div class="heart-meter" role="img" aria-label="درصد شباهت">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="heartGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stop-color="#ff2b47"></stop>
+                  <stop id="heartStopFill" offset="0" stop-color="#ff7a93"></stop>
+                  <stop id="heartStopEmpty" offset="0" stop-color="#ffffff" stop-opacity="0.07"></stop>
+                  <stop offset="1" stop-color="#ffffff" stop-opacity="0.07"></stop>
+                </linearGradient>
+              </defs>
 
-          <span class="person-caption">
-            خب خب! بریم ببینیم چه خبره... 😏
-          </span>
-        </div>
+              <path
+                class="heart-fill"
+                fill="url(#heartGrad)"
+                d="M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z"
+              ></path>
 
-        <div class="similarity-box">
+              <path
+                class="heart-outline"
+                d="M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z"
+              ></path>
+            </svg>
 
-          <span class="similarity-label">
-            چقدر شبیه همید؟ 👀
-          </span>
-
-          <strong id="similarityPercent">۰٪</strong>
-
-          <div class="progress-track">
-            <div id="similarityBar"></div>
+            <strong id="similarityPercent">۰٪</strong>
           </div>
 
-          <p id="commonCount">
-            هنوز داریم کشفتون می‌کنیم!
-          </p>
+          <div class="person-info">
+            <h2 id="userName"></h2>
+            <p id="userAge"></p>
+          </div>
 
-        </div>
+        </header>
 
-        <div class="section">
-          <h3>💘 ویژگی‌های مشترک</h3>
+        <!-- متن کوتاه درباره‌ی کاربر -->
+        <p id="userBio" class="user-bio"></p>
 
-          <p class="section-caption">
-            اینا همون چیزاییه که بینتون مشترکه!
-          </p>
+        <!-- ویژگی‌ها و رد فلگ -->
+        <section class="features-box">
 
-          <div id="commonFeatures"></div>
-        </div>
+          <div class="feature-group">
+            <div class="feature-group-head">
+              <h3>💘 تایپ مورد علاقه‌ش</h3>
+              <button type="button" id="moreTypesBtn" class="more-btn" hidden>بیشتر</button>
+            </div>
 
-        <div class="section">
-          <h3>😈 تفاوت‌های بامزه‌تون</h3>
+            <div id="typeFeatures" class="feature-chips"></div>
+          </div>
 
-          <p class="section-caption">
-            خب قرار نیست که کپی هم باشید!
-          </p>
+          <div class="feature-group">
+            <div class="feature-group-head">
+              <h3>🚩 رد فلگ</h3>
+              <button type="button" id="moreFlagsBtn" class="more-btn" hidden>بیشتر</button>
+            </div>
 
-          <div id="differentFeatures"></div>
-        </div>
+            <div id="redFlagFeatures" class="feature-chips"></div>
+          </div>
 
-        <div class="ai-intro">
-          <h3>🤖 تحلیل اختصاصی Red Black</h3>
+        </section>
 
-          <p id="aiDescription">
-            صبر کن ببینیم هوش مصنوعی درباره‌تون چی میگه...
-          </p>
+        <!-- دکمه‌ها -->
+        <div class="actions">
+
+          <button id="chatButton" type="button">
+            شروع گفتگو 💬
+          </button>
+
+          <button id="challengeButton" type="button">
+            🎮 دعوت به چالش دونفره
+          </button>
+
+          <button id="inviteFriendButton" type="button">
+            🔗 دعوت دوست به بازی
+          </button>
+
+          <!-- لینک قابل کپی برای دعوت دوست -->
+          <div id="inviteBox" class="invite-box" hidden>
+            <p class="invite-hint">
+              این لینک رو برای هر کسی بفرست؛ با لمسش مستقیم میاد توی بازی! 😈
+            </p>
+
+            <div class="invite-row">
+              <input id="inviteLink" type="text" readonly aria-label="لینک دعوت">
+              <button id="copyInviteButton" type="button">کپی</button>
+              <button id="shareInviteButton" type="button" hidden>ارسال</button>
+            </div>
+
+            <p id="inviteStatus" role="status" aria-live="polite"></p>
+          </div>
+
+          <button id="nextButton" type="button">
+            نفر بعدی رو ببینم 😎
+          </button>
+
         </div>
 
       </article>
-
-      <div class="actions">
-
-        <button id="chatButton" type="button">
-          شروع گفتگو 💬
-        </button>
-
-        <button id="challengeButton" type="button">
-          🎮 دعوت به چالش دونفره
-        </button>
-
-        <button id="nextButton" type="button">
-          نفر بعدی رو ببینم 😎
-        </button>
-
-      </div>
 
     </section>
 
@@ -159,4 +175,5 @@
   <script type="module" src="./type-users.js"></script>
 
 </body>
+
 </html>
