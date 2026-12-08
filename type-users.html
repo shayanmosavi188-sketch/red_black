@@ -128,13 +128,45 @@
             شروع گفتگو 💬
           </button>
 
-          <button id="challengeButton" type="button">
-            🎮 دعوت به چالش دونفره
-          </button>
+          <div class="action-row">
+            <button id="challengeButton" type="button">
+              🎮 دعوت به چالش دونفره
+            </button>
 
-          <button id="inviteFriendButton" type="button">
-            🔗 دعوت دوست به بازی
-          </button>
+            <button
+              type="button"
+              class="info-btn"
+              data-info-target="challengeInfo"
+              aria-expanded="false"
+              aria-controls="challengeInfo"
+            >بیشتر</button>
+          </div>
+
+          <p id="challengeInfo" class="action-info" hidden>
+            چالش دونفره یه بازی ۴ مرحله‌ایه با ۱۶ سؤال و موقعیت‌های غیرمنتظره.
+            هر دو نفر جدا جواب می‌دید و آخرش جواب‌هاتون کنار هم نشون داده می‌شه.
+            اینجا یخ‌تون آب می‌شه و آخرش می‌فهمین واقعاً به درد هم می‌خورین یا نه 😈
+          </p>
+
+          <div class="action-row">
+            <button id="inviteFriendButton" type="button">
+              🔗 دعوت دوست به بازی
+            </button>
+
+            <button
+              type="button"
+              class="info-btn"
+              data-info-target="inviteInfo"
+              aria-expanded="false"
+              aria-controls="inviteInfo"
+            >بیشتر</button>
+          </div>
+
+          <p id="inviteInfo" class="action-info" hidden>
+            یه لینک می‌گیری و برای هر کسی که دوست داری می‌فرستی. اون مستقیم میاد
+            توی یه بازی کوتاه ۱۰ سؤالی و آخرش می‌بینید چقدر شبیه هم فکر می‌کنید
+            و به درد هم می‌خورین یا نه 💘
+          </p>
 
           <!-- لینک قابل کپی برای دعوت دوست -->
           <div id="inviteBox" class="invite-box" hidden>
