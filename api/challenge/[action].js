@@ -11,7 +11,8 @@ const loaders = {
   respond: () => import("../../lib/challenge/respond.js"),
   result: () => import("../../lib/challenge/result.js"),
   room: () => import("../../lib/challenge/room.js"),
-  state: () => import("../../lib/challenge/state.js")
+  state: () => import("../../lib/challenge/state.js"),
+  summary: () => import("../../lib/challenge/summary.js")
 };
 
 export default async function handler(req, res) {
