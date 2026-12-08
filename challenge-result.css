@@ -474,5 +474,150 @@ a {
     width: 52px;
     height: 52px;
   }
+}
+
+
+/* ===== نتیجه‌ی نهایی (شباهت، تفاوت، درصد موفقیت) ===== */
+
+.compat-card {
+  margin-top: 26px;
+  padding: 24px 18px 22px;
+  text-align: center;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 122, 147, .3);
+  border-radius: 26px;
+  box-shadow: 0 0 40px rgba(255, 43, 71, .12);
+}
+
+.compat-card h2 {
+  margin-bottom: 18px;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.8;
+}
+
+.compat-heart {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 14px;
+  filter: drop-shadow(0 0 18px rgba(255, 43, 71, .4));
+}
+
+.compat-heart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.compat-heart-outline {
+  fill: none;
+  stroke: rgba(255, 190, 190, .6);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.compat-heart strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 10px;
+  font-size: 28px;
+  font-weight: 900;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .7);
+}
+
+.compat-summary {
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 2.1;
+  color: #e4d5d8;
+}
+
+.compat-group {
+  margin-top: 16px;
+  text-align: right;
+}
+
+.compat-group h3 {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.compat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.compat-list li {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: #eee;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+}
+
+.compat-list li strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--pink);
+}
+
+.compat-list li.empty {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.compat-note {
+  margin-top: 18px;
+  font-size: 11px;
+  line-height: 2;
+  color: var(--muted);
+}
+
+#compatChatButton {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--red);
+  border: none;
+  border-radius: 18px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px var(--red-glow);
+  transition: transform .15s ease, filter .2s ease;
+}
+
+#compatChatButton:hover {
+  filter: brightness(1.15);
+}
+
+#compatChatButton:active {
+  transform: scale(.98);
+}
+
+@media (max-width: 600px) {
+  .compat-card {
+    padding: 20px 12px 18px;
   }
 
+  .compat-heart {
+    width: 120px;
+    height: 120px;
+  }
+
+  .compat-heart strong {
+    font-size: 24px;
+  }
+     }
