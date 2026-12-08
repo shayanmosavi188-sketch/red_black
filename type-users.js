@@ -928,6 +928,22 @@ shareInviteButton.addEventListener("click", async () => {
 // کلیک روی خود لینک همه‌ی متن رو انتخاب می‌کنه
 inviteLink.addEventListener("focus", () => inviteLink.select());
 
+// دکمه‌های «بیشتر»: توضیح هر دکمه باز و بسته می‌شه
+document.querySelectorAll("[data-info-target]").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = document.getElementById(button.dataset.infoTarget);
+
+    if (!target) return;
+
+    const willOpen = target.hidden;
+
+    target.hidden = !willOpen;
+
+    button.textContent = willOpen ? "بستن" : "بیشتر";
+    button.setAttribute("aria-expanded", String(willOpen));
+  });
+});
+
 // اتصال دکمه‌ها
 nextButton.addEventListener("click", handleNextProfile);
 chatButton.addEventListener("click", handleChat);
