@@ -1,4 +1,5 @@
 import { getCurrentUser } from "./auth-client.js";
+
 // ==============================
 // مجموعه سؤال‌ها
 // ==============================
@@ -331,6 +332,79 @@ function goToRegistration(nextIndex) {
   setTimeout(() => {
     window.location.href = "./index.html";
   }, 1800);
+}
+
+// ==============================
+// خوشامدگویی (اولین چیزی که مهمان می‌بینه)
+// ==============================
+
+const WELCOME_KEY = "redBlackWelcomeSeen";
+
+function hasSeenWelcome() {
+  try {
+    return sessionStorage.getItem(WELCOME_KEY) === "1";
+  } catch (error) {
+    return false;
+  }
+}
+
+function showWelcome() {
+  questionCategory.textContent = "RED BLACK 💘";
+  questionTitle.textContent = "خوش اومدی! 👋";
+  questionDescription.textContent =
+    "اینجا جاییه که می‌تونی وارد یه رابطه‌ی واقعی بشی؛ نه فقط یه عکس و یه لایک. اول سلیقه‌ات رو می‌شناسیم، بعد آدم‌هایی رو نشونت می‌دیم که واقعاً بهت می‌خورن.";
+
+  questionNumber.textContent = "خوشامدگویی";
+  progressPercent.textContent = "";
+  progressFill.style.width = "0%";
+
+  backButton.style.display = "none";
+  nextButton.style.display = "none";
+
+  optionsContainer.replaceChildren();
+
+  [
+    ["🧠 آزمون کوتاه سلیقه", "تایپ مورد علاقه‌ات و خط قرمزهات رو مشخص می‌کنی."],
+    ["💘 آدم‌های هم‌تایپ", "با درصد شباهت می‌بینی کی بهت نزدیک‌تره."],
+    ["🎮 چالش و بازی دونفره", "با سؤال‌های باحال همدیگه رو واقعی‌تر می‌شناسید."]
+  ].forEach(([title, text]) => {
+    const section = document.createElement("div");
+    section.className = "result-section";
+
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+
+    section.append(heading, paragraph);
+    optionsContainer.appendChild(section);
+  });
+
+  const note = document.createElement("p");
+  note.className = "result-section";
+  note.style.fontSize = "12px";
+  note.textContent = "این سایت فقط برای ۱۸ سال به بالاست.";
+  optionsContainer.appendChild(note);
+
+  const startButton = document.createElement("button");
+
+  startButton.type = "button";
+  startButton.className = "option-card";
+  startButton.style.gridColumn = "1 / -1";
+  startButton.textContent = "بزن بریم ←";
+
+  startButton.addEventListener("click", () => {
+    try {
+      sessionStorage.setItem(WELCOME_KEY, "1");
+    } catch (error) {
+      console.warn(error);
+    }
+
+    showGenderChooser();
+  });
+
+  optionsContainer.appendChild(startButton);
 }
 
 // انتخاب جنسیت برای کاربر مهمان (تا سؤال‌ها مشخص بشن)
@@ -677,7 +751,11 @@ async function initializeQuiz() {
       return;
     }
 
-    showGenderChooser();
+    if (hasSeenWelcome()) {
+      showGenderChooser();
+    } else {
+      showWelcome();
+    }
   } catch (error) {
     console.error("Initialize quiz error:", error);
     showError(error);
