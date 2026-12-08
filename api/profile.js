@@ -2,7 +2,6 @@ import { adminDb } from "../lib/firebaseAdmin.js";
 import { requireUid } from "../lib/session.js";
 import { getFeatureCode } from "../feature-codes.js";
 import { handleInvite, handleInviteVisit, handleInviteResult } from "../lib/invite.js";
-
 export default async function handler(req, res) {
   const action = Array.isArray(req.query?.action)
     ? req.query.action[0]
