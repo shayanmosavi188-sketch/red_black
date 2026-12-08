@@ -1,6 +1,5 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
 import { startNotifications } from "./notify.js";
-
 // عناصر صفحه
 const loadingMessage = document.getElementById("loadingMessage");
 const message = document.getElementById("message");
