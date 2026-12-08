@@ -1,6 +1,5 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
 import { inviteQuestions, getInviteQuestion } from "./point-invit.js";
-
 // =====================================
 // عناصر صفحه
 // =====================================
