@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
 /* ===== Red Black | Type users (suggestion card) ===== */
 
 :root {
@@ -348,6 +349,54 @@ button {
   transform: none;
 }
 
+/* دکمه‌های همراه با «بیشتر» */
+
+.action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.action-row #challengeButton,
+.action-row #inviteFriendButton {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.info-btn {
+  flex-shrink: 0;
+  min-width: 72px;
+  min-height: 54px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pink);
+  background: transparent;
+  border: 1px solid rgba(255, 122, 147, .45);
+  border-radius: 16px;
+  transition: background .2s ease, transform .15s ease;
+}
+
+.info-btn:hover {
+  background: rgba(255, 122, 147, .12);
+}
+
+.info-btn:active {
+  transform: scale(.97);
+}
+
+.action-info {
+  margin-top: -2px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 2.1;
+  color: #e4d5d8;
+  background: rgba(0, 0, 0, .45);
+  border-right: 3px solid var(--pink);
+  border-radius: 14px;
+  animation: appear .3s ease;
+}
+
 /* لینک دعوت دوست */
 
 .invite-box {
@@ -646,4 +695,4 @@ button:focus-visible {
   #inviteLink {
     flex-basis: 100%;
   }
-}
+  }
