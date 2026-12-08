@@ -15,22 +15,23 @@
 
   <main class="game-container">
     <button id="exitGame" class="exit-game-button">
-  ✖ خروج از بازی
+      ✖ خروج از بازی
     </button>
 
     <header class="game-header">
       <section class="profile-progress">
-  <div class="progress-info">
-    <span>تکمیل پروفایل</span>
-    <strong id="profilePercentage">۰٪</strong>
-  </div>
+        <div class="progress-info">
+          <span>تکمیل پروفایل</span>
+          <strong id="profilePercentage">۰٪</strong>
+        </div>
 
-  <div class="progress-track">
-    <div id="profileProgressBar" class="progress-fill"></div>
-  </div>
+        <div class="progress-track">
+          <div id="profileProgressBar" class="progress-fill"></div>
+        </div>
 
-  <p id="profileProgressText">۰ از ۱۰ سؤال پاسخ داده شده</p>
+        <p id="profileProgressText">۰ از ۱۰ سؤال پاسخ داده شده</p>
       </section>
+
       <div>
         <span>امتیاز شما</span>
         <strong id="myScore">۰</strong>
@@ -103,19 +104,77 @@
     </section>
 
     <div id="gameMessage" class="game-message"></div>
-<div id="registrationMessage" class="registration-message" hidden>
-  <div class="registration-message-content">
-    <span class="registration-icon">🔒</span>
 
-    <h3>یه لحظه! ادامه چالش نیاز به ثبت‌نام داره</h3>
+    <!-- نتیجه‌ی پایان بازی: شباهت‌ها، تفاوت‌ها و درصد موفقیت رابطه -->
+    <section id="inviteResult" class="invite-result" hidden>
 
-    <p>برای ادامه بازی، لطفاً ثبت‌نام کن.</p>
+      <h2 id="inviteResultTitle">نتیجه‌ی بازی 💘</h2>
 
-    <button id="registrationButton">
-      ثبت‌نام و ادامه چالش
-    </button>
-  </div>
-</div>
+      <div id="inviteHeartBox" class="invite-heart" role="img" aria-label="احتمال موفقیت رابطه" hidden>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="inviteGrad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#ff2b47"></stop>
+              <stop id="inviteStopFill" offset="0" stop-color="#ff7a93"></stop>
+              <stop id="inviteStopEmpty" offset="0" stop-color="#ffffff" stop-opacity="0.07"></stop>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0.07"></stop>
+            </linearGradient>
+          </defs>
+
+          <path
+            fill="url(#inviteGrad)"
+            d="M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z"
+          ></path>
+
+          <path
+            class="invite-heart-outline"
+            d="M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z"
+          ></path>
+        </svg>
+
+        <strong id="invitePercent">۰٪</strong>
+      </div>
+
+      <p id="inviteResultSummary" class="invite-summary"></p>
+
+      <div id="inviteSimilarGroup" class="invite-group" hidden>
+        <h3>✅ توی این‌ها شبیه هم هستید</h3>
+        <ul id="inviteSimilar" class="invite-list"></ul>
+      </div>
+
+      <div id="inviteDifferentGroup" class="invite-group" hidden>
+        <h3>⚡ توی این‌ها فرق دارید</h3>
+        <ul id="inviteDifferent" class="invite-list"></ul>
+      </div>
+
+      <p id="inviteResultNote" class="invite-note" hidden>
+        این درصد یه تخمین سرگرم‌کننده‌ست و فقط از شباهت جواب‌های بازی درمیاد.
+        رابطه‌ی واقعی با گفتگو ساخته می‌شه!
+      </p>
+
+      <button id="inviteChatButton" type="button" hidden>
+        شروع گفتگو 💬
+      </button>
+
+      <button id="inviteUsersButton" type="button" hidden>
+        دیدن آدم‌های هم‌تایپ 💘
+      </button>
+
+    </section>
+
+    <div id="registrationMessage" class="registration-message" hidden>
+      <div class="registration-message-content">
+        <span class="registration-icon">🔒</span>
+
+        <h3>یه لحظه! ادامه چالش نیاز به ثبت‌نام داره</h3>
+
+        <p>برای ادامه بازی، لطفاً ثبت‌نام کن.</p>
+
+        <button id="registrationButton">
+          ثبت‌نام و ادامه چالش
+        </button>
+      </div>
+    </div>
 
     <button id="nextQuestion" class="next-button" hidden>
       سؤال بعدی
@@ -126,4 +185,5 @@
   <script type="module" src="./invite.js"></script>
 
 </body>
+
 </html>
