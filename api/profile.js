@@ -1,113 +1,27 @@
-import { adminDb } from "./firebaseAdmin.js";
-import { FieldValue } from "firebase-admin/firestore";
-import { requireUid, getSessionUid } from "./session.js";
-import { isBlocked, recordAttempt, getClientKey } from "./rateLimit.js";
-import { buildInviteAnswers, summarizeInviteAnswers } from "./inviteAnswers.js";
+import { adminDb } from "../lib/firebaseAdmin.js";
+import { requireUid } from "../lib/session.js";
+import { getFeatureCode } from "../feature-codes.js";
+import { handleInvite, handleInviteVisit, handleInviteResult } from "../lib/invite.js";
 
-// GET  /api/profile?action=invite  → پاسخ‌های ذخیره‌شده‌ی بازی دعوتی
-// POST /api/profile?action=invite  → ذخیره‌ی پاسخ‌ها  { answers: [{ questionId, optionId }] }
+export default async function handler(req, res) {
+  const action = Array.isArray(req.query?.action)
+    ? req.query.action[0]
+    : req.query?.action;
 
-const WINDOW_MS = 60 * 1000;
-const MAX_SAVES_PER_WINDOW = 60;
-
-export async function handleInvite(req, res) {
-  res.setHeader("Cache-Control", "no-store");
-
-  if (req.method !== "GET" && req.method !== "POST") {
-    return res.status(405).json({
-      success: false,
-      message: "متد درخواست مجاز نیست."
-    });
+  // بازی دعوتی: /api/profile?action=invite (بدون تابع جدید، چون سقف توابع Vercel محدوده)
+  if (action === "invite") {
+    return handleInvite(req, res);
   }
 
-  try {
-    const uid = requireUid(req, res);
-
-    if (!uid) return;
-
-    const userRef = adminDb.collection("users").doc(uid);
-    const snapshot = await userRef.get();
-
-    if (!snapshot.exists) {
-      return res.status(404).json({
-        success: false,
-        message: "اطلاعات حساب کاربری پیدا نشد."
-      });
-    }
-
-    if (req.method === "GET") {
-      // داده‌ی ذخیره‌شده هم دوباره با جدول سؤال‌ها تطبیق داده می‌شه
-      const stored = Array.isArray(snapshot.data().inviteAnswers)
-        ? snapshot.data().inviteAnswers
-        : [];
-
-      const answers = buildInviteAnswers(stored) || [];
-
-      return res.status(200).json({
-        success: true,
-        answers: answers.map((item) => ({
-          questionId: item.questionId,
-          optionId: item.optionId
-        })),
-        ...summarizeInviteAnswers(answers)
-      });
-    }
-
-    const saveKey = `invite_save_${uid}`;
-
-    if (await isBlocked(saveKey, MAX_SAVES_PER_WINDOW, WINDOW_MS)) {
-      return res.status(429).json({
-        success: false,
-        message: "درخواست‌ها زیاد بود. چند لحظه صبر کن."
-      });
-    }
-
-    await recordAttempt(saveKey, WINDOW_MS);
-
-    const answers = buildInviteAnswers(req.body?.answers);
-
-    if (!answers) {
-      return res.status(400).json({
-        success: false,
-        message: "پاسخ‌های ارسالی معتبر نیستند."
-      });
-    }
-
-    const summary = summarizeInviteAnswers(answers);
-
-    await userRef.update({
-      inviteAnswers: answers,
-      inviteScore: summary.score,
-      inviteProfileProgress: summary.progress,
-      inviteUpdatedAt: FieldValue.serverTimestamp()
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "پاسخ‌ها ذخیره شدند.",
-      ...summary
-    });
-  } catch (error) {
-    console.error("Invite API error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "عملیات انجام نشد. دوباره تلاش کن."
-    });
+  // ثبت ورود دوست با لینک دعوت (بدون نیاز به ورود)
+  if (action === "invite_visit") {
+    return handleInviteVisit(req, res);
   }
-}
 
-// POST /api/profile?action=invite_visit  { ref }
-// وقتی کسی لینک دعوت رو باز می‌کنه ثبت می‌شه تا فرستنده خبردار بشه.
-// نیازی به ورود نداره؛ برای جلوگیری از اسپم، تعداد درخواست‌ها محدوده.
-
-const VISIT_REF_PATTERN = /^[a-z0-9_]{3,30}$/;
-const VISIT_WINDOW_MS = 30 * 60 * 1000;
-const VISIT_TOTAL_WINDOW_MS = 60 * 60 * 1000;
-const MAX_VISITS_PER_HOUR = 30;
-
-export async function handleInviteVisit(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+  // نتیجه‌ی بازی دعوتی (مقایسه با کسی که لینک رو فرستاده)
+  if (action === "invite_result") {
+    return handleInviteResult(req, res);
+  }
 
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -117,53 +31,130 @@ export async function handleInviteVisit(req, res) {
   }
 
   try {
-    const ref = String((req.body && req.body.ref) || "").toLowerCase();
+    // احراز هویت با کوکی نشست (اگه وارد نشده باشه، خودش ۴۰۱ می‌ده)
+    const uid = requireUid(req, res);
 
-    // جواب همیشه موفقه تا کسی نتونه با این مسیر شناسه‌ها رو حدس بزنه
-    if (!VISIT_REF_PATTERN.test(ref)) {
-      return res.status(200).json({ success: true });
+    if (!uid) return;
+
+    const userRef = adminDb.collection("users").doc(uid);
+    const userSnapshot = await userRef.get();
+
+    if (!userSnapshot.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "اطلاعات حساب کاربری پیدا نشد."
+      });
     }
 
-    const perVisitorKey = "invite_visit_" + ref + "_" + getClientKey(req);
-    const totalKey = "invite_visit_total_" + ref;
+    const gender = userSnapshot.data().gender;
+
+    if (!["male", "female"].includes(gender)) {
+      return res.status(400).json({
+        success: false,
+        message: "جنسیت حساب کاربری معتبر نیست."
+      });
+    }
+
+    const { myProfile, profileDetails } = req.body || {};
+
+    const categories = ["personality", "style", "interests"];
 
     if (
-      (await isBlocked(perVisitorKey, 1, VISIT_WINDOW_MS)) ||
-      (await isBlocked(totalKey, MAX_VISITS_PER_HOUR, VISIT_TOTAL_WINDOW_MS))
+      !myProfile ||
+      typeof myProfile !== "object" ||
+      Array.isArray(myProfile) ||
+      !Array.isArray(profileDetails) ||
+      profileDetails.length > 72
     ) {
-      return res.status(200).json({ success: true });
+      return res.status(400).json({
+        success: false,
+        message: "اطلاعات پروفایل معتبر نیست."
+      });
     }
 
-    await Promise.all([
-      recordAttempt(perVisitorKey, VISIT_WINDOW_MS),
-      recordAttempt(totalKey, VISIT_TOTAL_WINDOW_MS)
-    ]);
-
-    const idSnapshot = await adminDb.collection("userIds").doc(ref).get();
-
-    if (!idSnapshot.exists) {
-      return res.status(200).json({ success: true });
+    for (const category of categories) {
+      if (
+        !Array.isArray(myProfile[category]) ||
+        myProfile[category].length > 24 ||
+        !myProfile[category].every(
+          (item) =>
+            typeof item === "string" &&
+            item.trim().length > 0 &&
+            item.length <= 100
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "پاسخ‌های پروفایل معتبر نیستند."
+        });
+      }
     }
 
-    const inviterUid = idSnapshot.data().uid;
-    const visitorUid = getSessionUid(req);
+    const validDetails = profileDetails.every((item) => {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        typeof item.questionId !== "string" ||
+        item.questionId.length > 50 ||
+        !categories.includes(item.category) ||
+        typeof item.optionId !== "string" ||
+        item.optionId.length > 50 ||
+        typeof item.label !== "string" ||
+        item.label.trim().length === 0 ||
+        item.label.length > 100 ||
+        !Number.isInteger(item.featureId)
+      ) {
+        return false;
+      }
 
-    // باز کردن لینک خودت اعلان نمی‌سازه
-    if (visitorUid && visitorUid === inviterUid) {
-      return res.status(200).json({ success: true });
-    }
+      const expectedCode = getFeatureCode(item.category, item.optionId);
 
-    await adminDb.collection("inviteEvents").add({
-      inviterUid,
-      friendUid: visitorUid || null,
-      seen: false,
-      createdAt: FieldValue.serverTimestamp()
+      return expectedCode !== null && expectedCode === item.featureId;
     });
 
-    return res.status(200).json({ success: true });
-  } catch (error) {
-    console.error("Invite visit error:", error);
+    if (!validDetails) {
+      return res.status(400).json({
+        success: false,
+        message: "جزئیات یا کدهای ویژگی پروفایل معتبر نیستند."
+      });
+    }
 
-    return res.status(200).json({ success: true });
+    // فقط اطلاعات معتبر و موردنیاز ذخیره می‌شوند
+    const savedProfile = {
+      gender,
+      personality: myProfile.personality,
+      style: myProfile.style,
+      interests: myProfile.interests
+    };
+
+    const savedDetails = profileDetails.map((item) => ({
+      questionId: item.questionId,
+      category: item.category,
+      optionId: item.optionId,
+      featureId: item.featureId,
+      label: item.label
+    }));
+
+    await userRef.set(
+      {
+        myProfile: savedProfile,
+        profileDetails: savedDetails,
+        profileCompleted: true,
+        profileUpdatedAt: new Date()
+      },
+      { merge: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "پروفایلت با موفقیت ذخیره شد."
+    });
+  } catch (error) {
+    console.error("Profile API error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "ذخیره پروفایل انجام نشد."
+    });
   }
 }
