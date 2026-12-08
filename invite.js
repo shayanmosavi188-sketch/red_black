@@ -474,6 +474,8 @@ async function finishGame() {
   saveProgress();
 
   await saveAnswers();
+
+  showInviteResult();
 }
 
 // =====================================
@@ -493,6 +495,216 @@ function goToRegistration() {
 }
 
 // =====================================
+// =====================================
+// نتیجه‌ی پایان بازی (مقایسه با کسی که لینک رو فرستاده)
+// =====================================
+
+const inviteResult = document.getElementById("inviteResult");
+const inviteResultTitle = document.getElementById("inviteResultTitle");
+const inviteHeartBox = document.getElementById("inviteHeartBox");
+const invitePercent = document.getElementById("invitePercent");
+const inviteStopFill = document.getElementById("inviteStopFill");
+const inviteStopEmpty = document.getElementById("inviteStopEmpty");
+const inviteResultSummary = document.getElementById("inviteResultSummary");
+const inviteSimilarGroup = document.getElementById("inviteSimilarGroup");
+const inviteDifferentGroup = document.getElementById("inviteDifferentGroup");
+const inviteSimilar = document.getElementById("inviteSimilar");
+const inviteDifferent = document.getElementById("inviteDifferent");
+const inviteResultNote = document.getElementById("inviteResultNote");
+const inviteChatButton = document.getElementById("inviteChatButton");
+const inviteUsersButton = document.getElementById("inviteUsersButton");
+
+let inviteHeartFrame = null;
+let resultInviter = null;
+
+function setInviteHeart(percent) {
+  const clamped = Math.min(100, Math.max(0, percent));
+
+  inviteStopFill.setAttribute("offset", String(clamped / 100));
+  inviteStopEmpty.setAttribute("offset", String(clamped / 100));
+
+  invitePercent.textContent = `${fa(Math.round(clamped))}٪`;
+}
+
+function animateInviteHeart(target) {
+  cancelAnimationFrame(inviteHeartFrame);
+
+  const reduceMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (reduceMotion) {
+    setInviteHeart(target);
+    return;
+  }
+
+  const start = performance.now();
+
+  const tick = now => {
+    const progress = Math.min(1, (now - start) / 900);
+
+    setInviteHeart(target * (1 - Math.pow(1 - progress, 3)));
+
+    if (progress < 1) inviteHeartFrame = requestAnimationFrame(tick);
+  };
+
+  inviteHeartFrame = requestAnimationFrame(tick);
+}
+
+function fillInviteList(list, items, build) {
+  list.replaceChildren();
+
+  items.forEach(item => {
+    const element = document.createElement("li");
+
+    const title = document.createElement("strong");
+    title.textContent = item.title;
+
+    element.appendChild(title);
+
+    build(item).forEach(line => {
+      const row = document.createElement("div");
+      row.textContent = line;
+      element.appendChild(row);
+    });
+
+    list.appendChild(element);
+  });
+}
+
+function showResultSection() {
+  // ابزارها و گزینه‌ها بعد از پایان بازی لازم نیستن
+  const tools = document.querySelector(".game-tools");
+
+  if (tools) tools.hidden = true;
+
+  inviteResult.hidden = false;
+}
+
+async function showInviteResult() {
+  let inviter = null;
+
+  try {
+    inviter = sessionStorage.getItem("redBlackInviter");
+  } catch (error) {
+    inviter = null;
+  }
+
+  // بدون لینک دعوت یا بدون ورود، مقایسه‌ای نداریم
+  if (!user || !inviter) {
+    inviteResultTitle.textContent = "بازی تموم شد! 🎉";
+    inviteResultSummary.textContent =
+      "پاسخ‌هات ذخیره شد. حالا برو ببین کی بیشتر بهت می‌خوره!";
+
+    inviteUsersButton.hidden = false;
+
+    showResultSection();
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `/api/profile?action=invite_result&ref=${encodeURIComponent(inviter)}`
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result?.success) {
+      throw new Error(result?.message || "دریافت نتیجه انجام نشد.");
+    }
+
+    // لینک خودت بود
+    if (result.self) {
+      inviteResultTitle.textContent = "بازی تموم شد! 🎉";
+      inviteResultSummary.textContent =
+        "این لینک خودته. برای دیدن مقایسه، لینک رو برای یه دوست بفرست.";
+
+      inviteUsersButton.hidden = false;
+
+      showResultSection();
+      return;
+    }
+
+    resultInviter = result.inviter;
+
+    const name = result.inviter.firstName || "دوستت";
+
+    inviteResultTitle.textContent = `نتیجه‌ی تو و ${name} 💘`;
+
+    if (result.percent === null) {
+      inviteResultSummary.textContent =
+        `${name} هنوز بازی رو کامل نکرده؛ وقتی کامل کنه می‌تونید جواب‌هاتون رو مقایسه کنید. تا اون موقع می‌تونی بهش پیام بدی!`;
+    } else {
+      inviteHeartBox.hidden = false;
+      animateInviteHeart(result.percent);
+
+      inviteResultSummary.textContent =
+        `تو و ${name} توی ${fa(result.similar.length)} سؤال از ${fa(result.comparable)} سؤال جواب یکسان دادید.`;
+
+      inviteSimilarGroup.hidden = false;
+      inviteDifferentGroup.hidden = false;
+
+      fillInviteList(inviteSimilar, result.similar, item => [
+        `هر دو: ${item.answer}`
+      ]);
+
+      fillInviteList(inviteDifferent, result.different, item => [
+        `تو: ${item.mine}`,
+        `${name}: ${item.theirs}`
+      ]);
+
+      if (!result.similar.length) {
+        inviteSimilarGroup.hidden = true;
+      }
+
+      if (!result.different.length) {
+        inviteDifferentGroup.hidden = true;
+      }
+
+      inviteResultNote.hidden = false;
+    }
+
+    inviteChatButton.hidden = false;
+    inviteUsersButton.hidden = false;
+
+    showResultSection();
+  } catch (error) {
+    console.warn("Invite result error:", error);
+
+    // نتیجه اختیاریه؛ اگه نیومد بازی سالم می‌مونه
+    inviteResultTitle.textContent = "بازی تموم شد! 🎉";
+    inviteResultSummary.textContent =
+      "پاسخ‌هات ذخیره شد. حالا برو ببین کی بیشتر بهت می‌خوره!";
+
+    inviteUsersButton.hidden = false;
+
+    showResultSection();
+  }
+}
+
+inviteChatButton.addEventListener("click", () => {
+  if (!resultInviter?.id) return;
+
+  try {
+    sessionStorage.setItem(
+      "selectedUser",
+      JSON.stringify({
+        id: resultInviter.id,
+        firstName: resultInviter.firstName || "",
+        lastName: ""
+      })
+    );
+  } catch (error) {
+    console.warn(error);
+  }
+
+  window.location.href = "./chat.html";
+});
+
+inviteUsersButton.addEventListener("click", () => {
+  window.location.href = "./type-users.html";
+});
+
 // خروج از بازی
 // =====================================
 
