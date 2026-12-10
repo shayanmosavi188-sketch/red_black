@@ -38,7 +38,54 @@ function badRequest(res, message) {
   return res.status(400).json({ success: false, message });
 }
 
+// GET /api/chat (بدون with) → فهرست گفتگوهای من (برای «تاریخچه چت»)
+async function listChats(res, uid) {
+  const snapshot = await adminDb
+    .collection("chats")
+    .where("participants", "array-contains", uid)
+    .limit(50)
+    .get();
+
+  const chats = await Promise.all(
+    snapshot.docs.map(async (doc) => {
+      const data = doc.data();
+      const otherUid = (data.participants || []).find((id) => id !== uid);
+
+      if (!otherUid) return null;
+
+      const [otherDoc, lastSnap] = await Promise.all([
+        adminDb.collection("users").doc(otherUid).get(),
+        doc.ref.collection("messages").orderBy("createdAt", "desc").limit(1).get()
+      ]);
+
+      if (!otherDoc.exists || lastSnap.empty) return null;
+
+      const other = otherDoc.data();
+      const last = formatMessage(lastSnap.docs[0]);
+
+      return {
+        id: otherUid,
+        firstName: other.firstName || "",
+        lastName: other.lastName || "",
+        userId: other.userId || "",
+        lastText: last.text,
+        lastFromMe: last.senderId === uid,
+        lastAtMs: last.createdAtMs
+      };
+    })
+  );
+
+  return res.status(200).json({
+    success: true,
+    chats: chats.filter(Boolean).sort((a, b) => b.lastAtMs - a.lastAtMs)
+  });
+}
+
 async function listMessages(req, res, uid) {
+  if (req.query.with === undefined) {
+    return listChats(res, uid);
+  }
+
   const otherUid = String(req.query.with || "");
 
   if (!UID_PATTERN.test(otherUid) || otherUid === uid) {
@@ -178,3 +225,4 @@ export default async function handler(req, res) {
     });
   }
       }
+
