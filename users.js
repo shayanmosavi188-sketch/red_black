@@ -144,4 +144,4 @@ logoutBtn.addEventListener("click", async () => {
   }
 });
 
-loadUsers();
+loadUsers()
