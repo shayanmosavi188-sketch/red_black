@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080808">
-  <title>کاربران | Red Black</title>
+  <title>خانه | Red Black</title>
   <link rel="stylesheet" href="users.css">
 </head>
 <body>
@@ -12,35 +12,59 @@
   <main class="container">
     <section class="panel">
 
-      <h1>کاربران</h1>
-      <p class="subtitle">افراد پیشنهادی و درخواست‌های ارتباط</p>
+      <h1 id="greeting">سلام 👋</h1>
+      <p class="subtitle">از اینجا به همه‌ی بخش‌های Red Black می‌رسی</p>
 
-      <button id="preferencesBtn" type="button">
-        ❤️ آزمون سلیقه و خط قرمزها
-      </button>
+      <!-- چهار کلید مربع قرمز -->
+      <nav class="tiles" aria-label="دسترسی سریع">
 
-      <button
-        id="typeUsersBtn"
-        type="button"
-        onclick="window.location.href='type-users.html'">
-        👀 کاربران هم‌سلیقه
-      </button>
+        <a class="tile" href="preferences.html">
+          <span class="tile-icon" aria-hidden="true">🧠</span>
+          <strong>آزمون سلیقه‌ت</strong>
+          <small>تایپ و رد فلگ‌هات</small>
+        </a>
 
-      <!-- درخواست‌های دریافتی -->
-      <section class="requests-section">
-        <h2>درخواست‌های دریافتی</h2>
+        <a class="tile" href="type-users.html">
+          <span class="tile-icon" aria-hidden="true">💘</span>
+          <strong>تایپ‌ت</strong>
+          <small>ببین کی بهت میاد</small>
+        </a>
 
-        <div id="requestList">
-          <p id="requestLoading">در حال دریافت درخواست‌ها...</p>
+        <a class="tile" href="challenge.html">
+          <span class="tile-icon" aria-hidden="true">🎮</span>
+          <strong>صفحه چالش</strong>
+          <small>دونفره، ۱۶ سؤال</small>
+        </a>
+
+        <a class="tile" href="invite.html">
+          <span class="tile-icon" aria-hidden="true">🕹️</span>
+          <strong>صفحه بازی</strong>
+          <small>۱۰ سؤال و لینک دعوت</small>
+        </a>
+
+      </nav>
+
+      <!-- تاریخچه‌ی چت -->
+      <section class="history" id="chatSection">
+        <h2>💬 تاریخچه چت</h2>
+        <div id="chatList" class="history-list">
+          <p class="history-empty">در حال دریافت...</p>
         </div>
       </section>
 
-      <!-- کاربران پیشنهادی -->
-      <section class="suggestions-section">
-        <h2>پیشنهاد کاربران</h2>
+      <!-- تاریخچه‌ی آزمون و درخواست‌ها -->
+      <section class="history" id="quizSection">
+        <h2>🧠 تاریخچه آزمون و درخواست‌ها</h2>
+        <div id="quizList" class="history-list">
+          <p class="history-empty">در حال دریافت...</p>
+        </div>
+      </section>
 
-        <div id="userList" class="user-list">
-          <p id="loadingMessage">در حال دریافت کاربران...</p>
+      <!-- تاریخچه‌ی چالش و درخواست‌ها -->
+      <section class="history" id="challengeSection">
+        <h2>🎮 تاریخچه چالش و درخواست‌ها</h2>
+        <div id="challengeList" class="history-list">
+          <p class="history-empty">در حال دریافت...</p>
         </div>
       </section>
 
