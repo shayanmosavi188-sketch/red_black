@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
 /* ===== Red Black | Users (home) =====
    List cards are styled generically (children of #userList / #requestList)
    because their class names come from users.js. */
