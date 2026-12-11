@@ -1,22 +1,15 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
-/* ===== Red Black | Users (home) =====
-   List cards are styled generically (children of #userList / #requestList)
-   because their class names come from users.js. */
-
 :root {
-  --red: #aa0000;
-  --red-glow: rgba(170, 0, 0, .45);
-  --pink: #ff7a93;
-  --muted: #9a9094;
-  --line: #3a3a3f;
-  --field: rgba(0, 0, 0, .55);
-  --field-line: #2e2e32;
+  --red: #d00022;
+  --burgundy: #59000d;
+  --burgundy2: #800015;
+  --pink: #ff7898;
+  --muted: #a99a9e;
 }
 
-*,
-*::before,
-*::after {
+* {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -27,20 +20,21 @@ body {
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  padding: 14px 12px;
+  padding: 18px 12px;
   font-family: 'Vazirmatn', sans-serif;
-  color: #fff;
+  color: white;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(170, 0, 0, .38), transparent 55%),
-    #000;
+    radial-gradient(ellipse at 50% 20%, #40000b 0%, transparent 45%),
+    radial-gradient(ellipse at 0% 70%, #350008 0%, transparent 40%),
+    radial-gradient(ellipse at 100% 80%, #350008 0%, transparent 40%),
+    #030303;
+  overflow-x: hidden;
 }
 
 button {
   font-family: inherit;
   cursor: pointer;
 }
-
-/* ===== Card ===== */
 
 .container {
   width: 100%;
@@ -52,223 +46,278 @@ button {
   isolation: isolate;
   overflow: hidden;
   padding: 26px 18px 22px;
-  border-radius: 32px;
-  background: radial-gradient(circle at 36% 8%, #8a0000 0, #4d0000 26%, #1c0000 56%, #000 92%);
+  border-radius: 30px;
+  background: linear-gradient(
+    160deg,
+    rgba(55,0,9,.96),
+    rgba(15,0,3,.97) 45%,
+    rgba(0,0,0,.98)
+  );
+  border: 1px solid rgba(255,30,65,.4);
   box-shadow:
-    0 0 0 1.5px var(--line),
-    0 20px 60px rgba(255, 43, 71, .18);
+    0 0 25px rgba(180,0,30,.2),
+    0 20px 60px rgba(170,0,0,.2);
 }
+
+/* قلب بزرگ پشت صفحه */
 
 .panel::before {
   content: "";
   position: absolute;
   z-index: -1;
-  top: -50px;
-  left: 50%;
-  width: 380px;
-  max-width: 95%;
+  width: 125%;
+  max-width: 600px;
   aspect-ratio: 1;
+  top: 10px;
+  left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ffbebe' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M50 92 C26 74 4 56 4 32 C4 16 16 6 29 6 C39 6 47 12 50 20 C53 12 61 6 71 6 C84 6 96 16 96 32 C96 56 74 74 50 92 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88 C38 77 5 54 5 30 C5 12 28 3 50 25 C72 3 95 12 95 30 C95 54 62 77 50 88Z' fill='none' stroke='%23e00028' stroke-width='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+
   opacity: .13;
+  filter: drop-shadow(0 0 12px #ff001e);
+}
+
+/* نور قرمز پس زمینه */
+
+.panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 350px;
+  height: 350px;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(180,0,25,.13), transparent 70%);
+  pointer-events: none;
 }
 
 .panel > h1 {
   font-size: 30px;
   font-weight: 900;
   line-height: 1.6;
-  background: linear-gradient(90deg, #fff 35%, var(--pink));
+  background: linear-gradient(90deg, #fff, #ff8198);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .subtitle {
-  margin: 2px 0 22px;
+  margin: 2px 0 25px;
   font-size: 13px;
   line-height: 2;
-  color: #c9b4b9;
+  color: #d6b7bd;
 }
 
-/* ===== Top shortcuts ===== */
+/* چهار مربع زرشکی */
 
-#preferencesBtn,
-#typeUsersBtn {
-  display: block;
-  width: 100%;
-  min-height: 56px;
-  margin-bottom: 11px;
-  padding: 14px;
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 14px 8px;
+  overflow: hidden;
+
+  text-align: center;
+  text-decoration: none;
+  color: white;
+
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,40,75,.22), transparent 65%),
+    linear-gradient(145deg, #780014, #51000c 55%, #270005);
+
+  border: 1px solid rgba(255,40,75,.65);
+  border-radius: 23px;
+
+  box-shadow:
+    0 8px 25px rgba(130,0,20,.35),
+    inset 0 1px 0 rgba(255,120,140,.18),
+    0 0 12px rgba(180,0,30,.12);
+
+  transition: .25s ease;
+}
+
+/* نور گوشه مربع ها */
+
+.tile::before {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  top: -75px;
+  right: -65px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.07);
+  pointer-events: none;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff1744, transparent);
+  opacity: .7;
+}
+
+.tile:hover {
+  transform: translateY(-4px);
+  filter: brightness(1.2);
+  box-shadow:
+    0 12px 30px rgba(220,0,35,.4),
+    0 0 18px rgba(255,0,45,.2);
+}
+
+.tile:active {
+  transform: scale(.96);
+}
+
+/* آیکون ها */
+
+.tile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 55px;
+  height: 55px;
+  margin-bottom: 10px;
+  font-size: 30px;
+
+  background: rgba(0,0,0,.28);
+  border: 1px solid rgba(255,70,100,.5);
+  border-radius: 50%;
+
+  box-shadow: 0 0 15px rgba(200,0,35,.25);
+}
+
+.tile strong {
   font-size: 14px;
-  font-weight: 800;
-  border-radius: 18px;
-  transition: transform .15s ease, filter .2s ease;
+  font-weight: 900;
+  line-height: 1.8;
 }
 
-#preferencesBtn {
-  color: #fff;
-  background: var(--red);
-  border: none;
-  box-shadow: 0 8px 24px var(--red-glow);
+.tile small {
+  margin-top: 3px;
+  font-size: 10px;
+  color: #ffb4c3;
+  line-height: 1.8;
 }
 
-#typeUsersBtn {
-  color: var(--pink);
-  background: rgba(0, 0, 0, .6);
-  border: 1.5px solid var(--pink);
+/* تاریخچه ها */
+
+.history {
+  position: relative;
+  margin-top: 22px;
+  padding: 17px 14px;
+
+  background: linear-gradient(
+    145deg,
+    rgba(30,0,5,.9),
+    rgba(0,0,0,.8)
+  );
+
+  border: 1px solid rgba(255,40,75,.35);
+  border-radius: 21px;
+
+  box-shadow: 0 5px 20px rgba(150,0,25,.12);
 }
 
-#preferencesBtn:hover,
-#typeUsersBtn:hover {
-  filter: brightness(1.18);
-  transform: translateY(-2px);
-}
-
-#preferencesBtn:active,
-#typeUsersBtn:active {
-  transform: scale(.98);
-}
-
-/* ===== Sections ===== */
-
-.requests-section,
-.suggestions-section {
-  margin-top: 26px;
-}
-
-.requests-section h2,
-.suggestions-section h2 {
+.history h2 {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 14px;
-  font-size: 17px;
+  margin-bottom: 15px;
+  font-size: 16px;
   font-weight: 900;
+  color: #fff;
 }
 
-.requests-section h2::before,
-.suggestions-section h2::before {
+.history h2::before {
   content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--pink);
-  border-radius: 50%;
-  box-shadow: 0 0 12px rgba(255, 43, 71, .8);
+  width: 4px;
+  height: 23px;
+  background: #e00028;
+  border-radius: 5px;
+  box-shadow: 0 0 12px #e00028;
 }
 
-#requestLoading,
-#loadingMessage {
-  padding: 16px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted);
-  background: rgba(0, 0, 0, .4);
-  border: 1px dashed var(--field-line);
-  border-radius: 18px;
-}
-
-/* ===== User & request cards (generic) ===== */
-
-.user-list,
-#requestList {
+.history-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
-#userList > :not(p),
-#requestList > :not(p) {
-  padding: 15px;
-  background: rgba(0, 0, 0, .5);
-  border: 1px solid rgba(255, 255, 255, .1);
-  border-radius: 20px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  transition: border-color .2s ease, transform .15s ease;
+.history-empty {
+  padding: 16px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(255,255,255,.025);
+  border: 1px dashed rgba(255,255,255,.15);
+  border-radius: 14px;
 }
 
-#userList > :not(p):hover,
-#requestList > :not(p):hover {
-  border-color: rgba(255, 122, 147, .5);
-  transform: translateY(-2px);
+.history-list > :not(p) {
+  padding: 14px;
+  background: rgba(40,0,8,.5);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 15px;
+  transition: .2s ease;
 }
 
-#userList h3,
-#requestList h3,
-#userList strong,
-#requestList strong {
-  font-size: 15px;
+.history-list > :not(p):hover {
+  border-color: rgba(255,70,100,.6);
+}
+
+.history-list h3,
+.history-list strong {
+  font-size: 14px;
   font-weight: 800;
 }
 
-#userList p,
-#requestList p,
-#userList small,
-#requestList small {
-  margin-top: 4px;
+.history-list p,
+.history-list small {
+  margin-top: 5px;
   font-size: 12px;
   line-height: 1.9;
   color: var(--muted);
 }
 
-/* buttons inside cards: outlined pink by default */
-
-#userList button,
-#requestList button {
-  min-height: 42px;
+.history-list button {
+  min-height: 39px;
   margin-top: 10px;
-  margin-inline-end: 8px;
-  padding: 9px 16px;
+  margin-inline-end: 7px;
+  padding: 8px 14px;
   font-size: 12px;
   font-weight: 800;
   color: var(--pink);
-  background: rgba(0, 0, 0, .6);
-  border: 1.5px solid var(--pink);
-  border-radius: 14px;
-  transition: transform .15s ease, filter .2s ease;
+  background: #240006;
+  border: 1px solid var(--pink);
+  border-radius: 12px;
 }
 
-#userList button:hover,
-#requestList button:hover {
-  filter: brightness(1.2);
-  transform: translateY(-1px);
-}
-
-#userList button:disabled,
-#requestList button:disabled {
+.history-list button:disabled {
   opacity: .5;
   cursor: not-allowed;
-  transform: none;
 }
 
-/* primary actions */
-
-#userList button[class*="accept"],
-#userList button[class*="chat"],
-#userList button[class*="send"],
-#requestList button[class*="accept"],
-#requestList button[class*="chat"] {
-  color: #fff;
-  background: var(--red);
-  border-color: var(--red);
-  box-shadow: 0 6px 18px var(--red-glow);
-}
-
-/* secondary / negative actions */
-
-#userList button[class*="reject"],
-#userList button[class*="decline"],
-#userList button[class*="cancel"],
-#requestList button[class*="reject"],
-#requestList button[class*="decline"],
-#requestList button[class*="cancel"] {
-  color: var(--muted);
-  background: rgba(0, 0, 0, .55);
-  border-color: var(--field-line);
-}
-
-/* ===== Status + logout ===== */
+/* پیام */
 
 #message {
   min-height: 20px;
@@ -287,35 +336,41 @@ button {
   color: #ff8fa3;
 }
 
+/* خروج از حساب */
+
 #logoutBtn {
   display: block;
   width: 100%;
   min-height: 50px;
-  margin-top: 18px;
+  margin-top: 22px;
+
   font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--field-line);
+  font-weight: 800;
+  color: #ff8ba5;
+
+  background: linear-gradient(120deg, #50000c, #200004);
+  border: 1px solid #a00022;
   border-radius: 16px;
-  transition: color .2s ease, border-color .2s ease;
+
+  box-shadow: 0 5px 18px rgba(150,0,30,.18);
+  transition: .2s ease;
 }
 
 #logoutBtn:hover {
-  color: #fff;
-  border-color: #6a3a45;
+  color: white;
+  border-color: #ff456b;
+  box-shadow: 0 0 18px rgba(220,0,40,.3);
 }
 
-button:focus-visible {
+/* دسترسی پذیری */
+
+button:focus-visible,
+.tile:focus-visible {
   outline: 2px solid var(--pink);
   outline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
+/* موبایل */
 
 @media (max-width: 420px) {
   body {
@@ -324,10 +379,48 @@ button:focus-visible {
 
   .panel {
     padding: 22px 13px 18px;
-    border-radius: 28px;
+    border-radius: 25px;
   }
 
   .panel > h1 {
     font-size: 26px;
+  }
+
+  .tiles {
+    gap: 11px;
+  }
+
+  .tile {
+    border-radius: 19px;
+  }
+
+  .tile-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 27px;
+  }
+
+  .tile strong {
+    font-size: 13px;
+  }
+
+  .tile small {
+    font-size: 10px;
+  }
+
+  .history {
+    padding: 14px 11px;
+  }
+
+  .history h2 {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }
