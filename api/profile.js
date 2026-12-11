@@ -2,6 +2,8 @@ import { adminDb } from "../lib/firebaseAdmin.js";
 import { requireUid } from "../lib/session.js";
 import { getFeatureCode } from "../feature-codes.js";
 import { handleInvite, handleInviteVisit, handleInviteResult } from "../lib/invite.js";
+import { handleDashboard } from "../lib/dashboard.js";
+
 export default async function handler(req, res) {
   const action = Array.isArray(req.query?.action)
     ? req.query.action[0]
@@ -20,6 +22,11 @@ export default async function handler(req, res) {
   // نتیجه‌ی بازی دعوتی (مقایسه با کسی که لینک رو فرستاده)
   if (action === "invite_result") {
     return handleInviteResult(req, res);
+  }
+
+  // صفحه‌ی اصلی: تاریخچه‌ی چت، آزمون‌ها و چالش‌ها
+  if (action === "dashboard") {
+    return handleDashboard(req, res);
   }
 
   if (req.method !== "POST") {
