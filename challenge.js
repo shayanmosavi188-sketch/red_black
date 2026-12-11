@@ -17,6 +17,7 @@ const cancelButton = document.getElementById("cancelChallengeButton");
 // اطلاعات بازیکنان
 let opponent = null;
 let currentUser = null;
+let needsOpponent = false;
 
 // نمایش پیام
 function showMessage(text, type = "error") {
@@ -58,8 +59,17 @@ function loadOpponent() {
     return true;
 
   } catch (error) {
-    showMessage(error.message);
-    startButton.disabled = true;
+    // هنوز حریفی انتخاب نشده (مثلاً از صفحه‌ی اصلی اومده)
+    needsOpponent = true;
+
+    showMessage("");
+
+    invitationMessage.textContent =
+      "اول باید یه نفر رو از بین هم‌تایپ‌هات انتخاب کنی تا بتونی بهش چالش بدی.";
+
+    startButton.textContent = "انتخاب حریف از هم‌تایپ‌ها 💘";
+    startButton.disabled = false;
+
     return false;
   }
 }
@@ -77,6 +87,11 @@ function loadCurrentUser(user) {
 
 // ارسال دعوت واقعی به سرور
 async function sendChallengeInvitation() {
+  if (needsOpponent) {
+    window.location.href = "./type-users.html";
+    return;
+  }
+
   if (!currentUser || !opponent) {
     showMessage("اطلاعات بازیکنان کامل نیست!");
     return;
