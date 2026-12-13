@@ -351,7 +351,7 @@ function showWelcome() {
   questionCategory.textContent = "RED BLACK 💘";
   questionTitle.textContent = "میخوای رل بزنی! 👋";
   questionDescription.textContent =
-    "ایا از سنگلی رنج میبرید  ایا از....خسته شدید ایا روی کسی کراش زدیید ولی نمیتونیینن مخش کنید  اینجا جای توست فرزندم";
+    "ایا از سینگلی رنج میبرید ??? ایا از....خسته شدی+??? ایا روی کسی کراش زدی ولی نمی تونی مخش کنی!  اینجا جای توست فرزندم";
 
   questionNumber.textContent = "خوشامدگویی";
   progressPercent.textContent = "";
