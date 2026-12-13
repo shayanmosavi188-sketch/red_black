@@ -1,4 +1,507 @@
-questionText.textContent = "مسیر تو در این چالش به پایان رسید.";
+import { getCurrentUser, apiFetch } from "./auth-client.js";
+import {
+  stages,
+  DECISION_QUESTION,
+  CUSTOM_OPTION
+} from "./challenge-questions.js";
+
+// عناصر صفحه
+const loadingMessage = document.getElementById("loadingMessage");
+const roomContent = document.getElementById("roomContent");
+const roomMessage = document.getElementById("roomMessage");
+
+const myAvatar = document.getElementById("myAvatar");
+const myName = document.getElementById("myName");
+const opponentAvatar = document.getElementById("opponentAvatar");
+const opponentName = document.getElementById("opponentName");
+
+const stageNumber = document.getElementById("stageNumber");
+const stageTitle = document.getElementById("stageTitle");
+const progressBar = document.getElementById("progressBar");
+const questionCounter = document.getElementById("questionCounter");
+
+const questionText = document.getElementById("questionText");
+const answerOptions = document.getElementById("answerOptions");
+const customAnswerContainer = document.getElementById("customAnswerContainer");
+const customAnswer = document.getElementById("customAnswer");
+
+const submitAnswerButton = document.getElementById("submitAnswerButton");
+const answerMessage = document.getElementById("answerMessage");
+const waitingSection = document.getElementById("waitingSection");
+
+// وضعیت بازی
+let currentUser = null;
+let challengeId = null;
+
+let stage = 1;
+let questionIndex = 0;
+
+let selectedAnswer = null;
+let currentOptions = [];
+let decisionAnswer = null;
+
+let myFinished = false;
+let resultAvailable = false;
+let isSubmitting = false;
+
+let polling = null;
+let resultButton = null;
+
+// =====================================
+// سیستم پیام‌های واکنشی
+// =====================================
+
+let popupTimeout = null;
+
+const popupOverlay = document.createElement("div");
+popupOverlay.className = "quiz-popup-overlay";
+popupOverlay.setAttribute("aria-hidden", "true");
+
+popupOverlay.innerHTML = `
+  <div class="quiz-popup">
+    <div class="quiz-popup-emoji"></div>
+    <h2 class="quiz-popup-title"></h2>
+    <p class="quiz-popup-message"></p>
+  </div>
+`;
+
+document.body.appendChild(popupOverlay);
+
+function showChallengePopup(emoji, title, message) {
+  const emojiElement = popupOverlay.querySelector(".quiz-popup-emoji");
+  const titleElement = popupOverlay.querySelector(".quiz-popup-title");
+  const messageElement = popupOverlay.querySelector(".quiz-popup-message");
+
+  emojiElement.textContent = emoji;
+  titleElement.textContent = title;
+  messageElement.textContent = message;
+
+  clearTimeout(popupTimeout);
+
+  popupOverlay.classList.remove("show");
+
+  void popupOverlay.offsetWidth;
+
+  popupOverlay.classList.add("show");
+  popupOverlay.setAttribute("aria-hidden", "false");
+
+  popupTimeout = setTimeout(() => {
+    popupOverlay.classList.remove("show");
+    popupOverlay.setAttribute("aria-hidden", "true");
+  }, 2000);
+}
+
+function getAnswerReaction(index) {
+  const reactions = [
+    ["😏", "جواب جالبی بود!", "این یکی چیزهای زیادی درباره‌ات می‌گه."],
+    ["👀", "ثبت شد!", "یواشکی یادمون می‌مونه."],
+    ["🔥", "انتخاب باحالی!", "ببینیم طرف مقابل چی جواب می‌ده."],
+    ["✍️", "جواب اختصاصی!", "منتظریم نظر واقعی خودت رو بخونیم."]
+  ];
+
+  return reactions[index] || [
+    "✨",
+    "انتخاب ثبت شد!",
+    "بریم ببینیم انتخاب بعدیت چیه."
+  ];
+}
+
+// =====================================
+// ارتباط با API (احراز هویت با کوکی نشست)
+// =====================================
+
+async function apiRequest(url, options = {}) {
+  const response = await apiFetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  let data = null;
+
+  try {
+    data = await response.json();
+  } catch (error) {
+    // سرور جواب JSON نداده
+  }
+
+  if (!response.ok || !data) {
+    throw new Error(data?.message || "خطا در ارتباط با سرور");
+  }
+
+  return data;
+}
+
+// نمایش پیام
+function showMessage(element, text, color = "#999") {
+  element.textContent = text;
+  element.style.color = color;
+}
+
+// خوندن امن از sessionStorage
+function readSession(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || "null");
+  } catch (error) {
+    return null;
+  }
+}
+
+// آماده‌سازی دکمه نتیجه
+function createResultButton() {
+  if (resultButton) return;
+
+  resultButton = document.createElement("button");
+  resultButton.type = "button";
+  resultButton.textContent = "مشاهده نتیجه چالش";
+  resultButton.className = "result-button";
+
+  resultButton.addEventListener("click", () => {
+    if (!resultAvailable) return;
+
+    window.location.href =
+      `./challenge-result.html?challengeId=${encodeURIComponent(challengeId)}`;
+  });
+
+  waitingSection.appendChild(resultButton);
+  resultButton.hidden = true;
+}
+
+// آماده‌سازی اتاق
+async function initializeRoom() {
+  const accepted = readSession("acceptedChallenge");
+  const setup = readSession("challengeSetup");
+
+  challengeId =
+    accepted?.challengeId ||
+    setup?.challengeId;
+
+  if (!challengeId) {
+    throw new Error("اطلاعات چالش پیدا نشد. دوباره وارد چالش شو.");
+  }
+
+  const data = await apiRequest(
+    `/api/challenge/room?challengeId=${encodeURIComponent(challengeId)}`
+  );
+
+  const opponent = data.opponent || {};
+  const progress = data.challenge.myProgress || {};
+
+  myName.textContent = "تو";
+  myAvatar.textContent = "؟";
+
+  opponentName.textContent =
+    `${opponent.firstName || ""} ${opponent.lastName || ""}`.trim() ||
+    "بازیکن دوم";
+
+  opponentAvatar.textContent =
+    opponent.firstName?.charAt(0) || "؟";
+
+  stage = progress.currentStage || 1;
+  questionIndex = progress.currentQuestion || 0;
+
+  myFinished =
+    progress.completed === true ||
+    progress.stopped === true;
+
+  resultAvailable =
+    data.challenge.resultAvailable === true;
+
+  createResultButton();
+
+  loadingMessage.hidden = true;
+  roomContent.hidden = false;
+
+  if (myFinished) {
+    showFinishedState();
+  } else {
+    renderQuestion();
+  }
+
+  updateResultAvailability();
+  startPolling();
+}
+
+// نمایش سؤال
+function renderQuestion() {
+  const currentStage = stages[stage - 1];
+
+  if (!currentStage) {
+    showMessage(roomMessage, "اطلاعات مرحله معتبر نیست.", "#ff4058");
+    return;
+  }
+
+  selectedAnswer = null;
+  decisionAnswer = null;
+
+  stageNumber.textContent = `مرحله ${stage} از ۴`;
+  stageTitle.textContent = currentStage.title;
+
+  questionCounter.textContent =
+    questionIndex === 4
+      ? "تصمیم نهایی این مرحله"
+      : `سؤال ${questionIndex + 1} از ۴`;
+
+  const completedQuestions =
+    (stage - 1) * 5 + questionIndex + 1;
+
+  progressBar.style.width =
+    `${Math.min(completedQuestions / 20 * 100, 100)}%`;
+
+  answerOptions.innerHTML = "";
+
+  customAnswer.value = "";
+  customAnswer.disabled = false;
+  customAnswerContainer.hidden = true;
+
+  submitAnswerButton.hidden = false;
+  submitAnswerButton.disabled = true;
+  submitAnswerButton.textContent = "ثبت جواب";
+
+  waitingSection.hidden = true;
+
+  showMessage(answerMessage, "");
+  showMessage(roomMessage, "");
+
+  if (questionIndex === 4) {
+    renderDecisionQuestion();
+  } else {
+    renderNormalQuestion(currentStage.questions[questionIndex]);
+  }
+}
+
+// نمایش سؤال معمولی
+function renderNormalQuestion(question) {
+  questionText.textContent = question.text;
+
+  currentOptions = [...question.options, CUSTOM_OPTION];
+
+  currentOptions.forEach((choice, index) => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "answer-option";
+    button.textContent = choice;
+
+    button.addEventListener("click", () => {
+      selectedAnswer = String(index);
+
+      const reaction = getAnswerReaction(index);
+
+      showChallengePopup(
+        reaction[0],
+        reaction[1],
+        reaction[2]
+      );
+
+      answerOptions.querySelectorAll("button")
+        .forEach(item => item.classList.remove("selected"));
+
+      button.classList.add("selected");
+
+      customAnswerContainer.hidden = index !== 3;
+
+      submitAnswerButton.disabled =
+        index === 3
+          ? !customAnswer.value.trim()
+          : false;
+    });
+
+    answerOptions.appendChild(button);
+  });
+
+  customAnswer.oninput = () => {
+    if (selectedAnswer === "3") {
+      submitAnswerButton.disabled =
+        !customAnswer.value.trim();
+    }
+  };
+}
+
+// نمایش سؤال تصمیم‌گیری
+function renderDecisionQuestion() {
+  questionText.textContent = DECISION_QUESTION;
+
+  const decisions = [
+    {
+      value: "yes",
+      label: "آره، بریم مرحله بعد 😈"
+    },
+    {
+      value: "no",
+      label: "نه، ترجیح می‌دم همین‌جا تموم کنیم."
+    }
+  ];
+
+  decisions.forEach(item => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "answer-option";
+    button.textContent = item.label;
+
+    button.addEventListener("click", () => {
+      decisionAnswer = item.value;
+
+      if (item.value === "yes") {
+        showChallengePopup(
+          "🔥",
+          "ادامه می‌دیم!",
+          "مرحله بعدی منتظر شماست."
+        );
+      } else {
+        showChallengePopup(
+          "🤝",
+          "تصمیمت محترمه!",
+          "شناخت خوب با احترام به انتخاب‌ها شروع می‌شه."
+        );
+      }
+
+      answerOptions.querySelectorAll("button")
+        .forEach(option => option.classList.remove("selected"));
+
+      button.classList.add("selected");
+
+      submitAnswerButton.disabled = false;
+    });
+
+    answerOptions.appendChild(button);
+  });
+}
+
+// ثبت پاسخ
+async function submitAnswer() {
+  if (isSubmitting || myFinished) return;
+
+  const isDecision = questionIndex === 4;
+
+  let answer;
+  let decision = null;
+
+  if (isDecision) {
+    if (!decisionAnswer) return;
+
+    decision = decisionAnswer;
+
+    answer = decision === "yes"
+      ? "بله، مایلم مرحله بعد رو ادامه بدم."
+      : "نه، ترجیح می‌دم چالش همین‌جا متوقف بشه.";
+  } else {
+    if (selectedAnswer === null) return;
+
+    if (selectedAnswer === "3") {
+      answer = customAnswer.value.trim();
+
+      if (!answer) {
+        showMessage(
+          answerMessage,
+          "اول جواب خودت رو بنویس.",
+          "#ff4058"
+        );
+        return;
+      }
+    } else {
+      answer = currentOptions[Number(selectedAnswer)];
+    }
+  }
+
+  isSubmitting = true;
+  submitAnswerButton.disabled = true;
+
+  showMessage(answerMessage, "در حال ثبت جواب...");
+
+  try {
+    const data = await apiRequest("/api/challenge/answer", {
+      method: "POST",
+      body: JSON.stringify({
+        challengeId,
+        stage,
+        questionIndex,
+        answer,
+        ...(decision ? { decision } : {})
+      })
+    });
+
+    const progress = data.myProgress || {};
+
+    myFinished =
+      progress.completed === true ||
+      progress.stopped === true;
+
+    if (myFinished) {
+      showFinishedState();
+      return;
+    }
+
+    if (decision === "yes") {
+      stage += 1;
+      questionIndex = 0;
+    } else if (!isDecision) {
+      questionIndex += 1;
+    }
+
+    renderQuestion();
+
+  } catch (error) {
+    showMessage(answerMessage, error.message, "#ff4058");
+    await refreshProgress();
+
+  } finally {
+    isSubmitting = false;
+  }
+}
+
+// دریافت پیشرفت واقعی از سرور
+async function refreshProgress() {
+  try {
+    const data = await apiRequest(
+      `/api/challenge/room?challengeId=${encodeURIComponent(challengeId)}`
+    );
+
+    const progress = data.challenge.myProgress || {};
+
+    myFinished =
+      progress.completed === true ||
+      progress.stopped === true;
+
+    resultAvailable =
+      data.challenge.resultAvailable === true;
+
+    if (myFinished) {
+      showFinishedState();
+    } else {
+      const nextQuestion = Number.isInteger(progress.nextQuestion)
+        ? progress.nextQuestion
+        : 0;
+
+      const nextStage = Math.floor(nextQuestion / 5) + 1;
+      const nextIndex = nextQuestion % 5;
+
+      if (nextStage !== stage || nextIndex !== questionIndex) {
+        stage = nextStage;
+        questionIndex = nextIndex;
+        renderQuestion();
+      }
+    }
+
+    updateResultAvailability();
+
+  } catch (error) {
+    console.error("Refresh progress error:", error);
+  }
+}
+
+// نمایش وضعیت پایان مسیر خود کاربر
+function showFinishedState() {
+  answerOptions.innerHTML = "";
+  customAnswerContainer.hidden = true;
+
+  submitAnswerButton.hidden = true;
+  waitingSection.hidden = false;
+
+  questionText.textContent = "مسیر تو در این چالش به پایان رسید.";
   questionCounter.textContent = "پایان مسیر";
 
   progressBar.style.width = "100%";
@@ -45,7 +548,7 @@ function updateResultAvailability() {
 async function checkChallengeState() {
   try {
     const data = await apiRequest(
-      /api/challenge/state?challengeId=${encodeURIComponent(challengeId)}
+      `/api/challenge/state?challengeId=${encodeURIComponent(challengeId)}`
     );
 
     resultAvailable =
