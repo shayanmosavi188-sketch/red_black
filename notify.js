@@ -108,11 +108,11 @@ function buildWanted(data) {
       wanted.push({
         key,
         icon: "🎮",
-        text: `${item.opponentName} چالش رو قبول کرد! 🔥 بیا وارد بازی بشیم.`,
+        text: `${item.opponentName} دیت قبول کرد بیا وارد دیت بشیم.`,
         buttons: [
           {
             kind: "primary",
-            label: "ورود به چالش",
+            label: "ورود به دیت",
             onClick: () => enterChallenge(item.challengeId)
           },
           {
@@ -129,7 +129,7 @@ function buildWanted(data) {
       wanted.push({
         key,
         icon: "🤝",
-        text: `${item.opponentName} این بار چالش رو قبول نکرد. مشکلی نیست!`,
+        text: `${item.opponentName} این بار دیت رو قبول نکرد. مشکلی نیست!`,
         buttons: [
           {
             kind: "ghost",
