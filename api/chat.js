@@ -38,6 +38,19 @@ function badRequest(res, message) {
   return res.status(400).json({ success: false, message });
 }
 
+// وقتی کاربر گفتگو رو باز می‌کنه (یا پیام تازه‌ای از طرف مقابل می‌رسه)،
+// زمان خوانده‌شدن ثبت می‌شه تا توی صفحه‌ی اصلی «پیام جدید» نشون داده نشه
+async function markRead(uid, otherUid) {
+  try {
+    await adminDb
+      .collection("chats")
+      .doc(chatIdFor(uid, otherUid))
+      .update({ ["reads." + uid]: FieldValue.serverTimestamp() });
+  } catch (error) {
+    // اگه گفتگو هنوز ساخته نشده باشه، چیزی برای خوندن نیست
+  }
+}
+
 async function listMessages(req, res, uid) {
   const otherUid = String(req.query.with || "");
 
@@ -78,6 +91,15 @@ async function listMessages(req, res, uid) {
       .get();
 
     messages = snapshot.docs.map(formatMessage);
+  }
+
+  // باز شدن گفتگو همیشه «خوانده شد» ثبت می‌کنه؛ توی به‌روزرسانی‌ها فقط وقتی پیام تازه‌ای از طرف مقابل اومده
+  const hasIncoming = messages.some(
+    (item) => item.senderId && item.senderId !== uid
+  );
+
+  if (req.query.after === undefined || hasIncoming) {
+    await markRead(uid, otherUid);
   }
 
   return res.status(200).json({ success: true, messages });
@@ -179,4 +201,4 @@ export default async function handler(req, res) {
       message: "عملیات گفتگو انجام نشد. دوباره تلاش کن."
     });
   }
-}
+      }
