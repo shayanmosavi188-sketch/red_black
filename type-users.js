@@ -916,7 +916,7 @@ shareInviteButton.addEventListener("click", async () => {
   try {
     await navigator.share({
       title: "Red Black",
-      text: "بیا یه بازی باحال بکنیم 😈",
+      text: "یه بازی ۱۰ سؤالی؛ ببینیم چقدر شبیه همیم 😏",
       url: inviteLink.value
     });
   } catch (error) {
