@@ -658,3 +658,51 @@ button:focus-visible {
 #inviteUsersButton:active {
   transform: scale(.98);
    }
+
+
+/* ===== Invite intro + opener suggestions ===== */
+
+#introStartButton {
+  width: 100%;
+  min-height: 56px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--red);
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px var(--red-glow);
+  transition: transform .15s ease, filter .2s ease;
+}
+
+#introStartButton:hover {
+  filter: brightness(1.15);
+}
+
+#introStartButton:active {
+  transform: scale(.98);
+}
+
+.invite-openers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invite-opener {
+  width: 100%;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 2;
+  text-align: right;
+  color: #fff;
+  background: rgba(0, 0, 0, .55);
+  border: 1.5px solid rgba(255, 122, 147, .45);
+  border-radius: 16px;
+  transition: border-color .2s ease, transform .15s ease;
+}
+
+.invite-opener:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+}
