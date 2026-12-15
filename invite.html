@@ -146,6 +146,11 @@
         <ul id="inviteDifferent" class="invite-list"></ul>
       </div>
 
+      <div id="inviteOpenersGroup" class="invite-group" hidden>
+        <h3>💬 اولین پیام رو با یه بهونه‌ی باحال بفرست</h3>
+        <div id="inviteOpeners" class="invite-openers"></div>
+      </div>
+
       <p id="inviteResultNote" class="invite-note" hidden>
         این درصد یه تخمین سرگرم‌کننده‌ست و فقط از شباهت جواب‌های بازی درمیاد.
         رابطه‌ی واقعی با گفتگو ساخته می‌شه!
@@ -161,16 +166,34 @@
 
     </section>
 
+    <!-- معرفی بازی برای کسی که با لینک دعوت میاد -->
+    <div id="inviteIntro" class="registration-message" hidden>
+      <div class="registration-message-content">
+        <span class="registration-icon">👀</span>
+
+        <h3>یه بازی ۱۰ سؤالی؛ ببینیم چقدر شبیه همیم</h3>
+
+        <p>
+          یه نفر تو رو به این بازی دعوت کرده. راحت و صادقانه جواب بده؛ آخرش می‌بینی
+          کجاها شبیه هم فکر می‌کنید و می‌تونی با یه بهونه‌ی باحال بهش پیام بدی.
+        </p>
+
+        <button id="introStartButton" type="button">
+          بزن بریم 😏
+        </button>
+      </div>
+    </div>
+
     <div id="registrationMessage" class="registration-message" hidden>
       <div class="registration-message-content">
         <span class="registration-icon">🔒</span>
 
-        <h3>یه لحظه! ادامه چالش نیاز به ثبت‌نام داره</h3>
+        <h3>یه لحظه! برای ادامه و دیدن نتیجه ثبت‌نام کن</h3>
 
-        <p>برای ادامه بازی، لطفاً ثبت‌نام کن.</p>
+        <p>جواب‌هات ذخیره شده. با ثبت‌نام می‌تونی بازی رو تموم کنی و ببینی کجاها شبیه هم فکر می‌کنید.</p>
 
         <button id="registrationButton">
-          ثبت‌نام و ادامه چالش
+          ثبت‌نام و ادامه بازی
         </button>
       </div>
     </div>
