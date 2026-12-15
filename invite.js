@@ -21,6 +21,11 @@ const removeOptions = document.getElementById("removeOptions");
 const secondChance = document.getElementById("secondChance");
 const exitGame = document.getElementById("exitGame");
 
+const inviteIntro = document.getElementById("inviteIntro");
+const introStartButton = document.getElementById("introStartButton");
+const inviteOpenersGroup = document.getElementById("inviteOpenersGroup");
+const inviteOpeners = document.getElementById("inviteOpeners");
+
 const registrationMessage = document.getElementById("registrationMessage");
 const registrationButton = document.getElementById("registrationButton");
 
@@ -208,7 +213,7 @@ function showQuestion() {
 
   const question = inviteQuestions[currentQuestion];
 
-  questionCategory.textContent = question.category;
+  questionCategory.textContent = question.label || question.category;
   questionText.textContent = question.title;
 
   questionNumber.textContent =
@@ -663,6 +668,8 @@ async function showInviteResult() {
       inviteResultNote.hidden = false;
     }
 
+    showOpeners(name, result.similar || [], result.different || []);
+
     inviteChatButton.hidden = false;
     inviteUsersButton.hidden = false;
 
@@ -679,6 +686,74 @@ async function showInviteResult() {
 
     showResultSection();
   }
+}
+
+// پیشنهاد اولین پیام، از روی جواب‌های مشترک و متفاوت
+function topicOf(title) {
+  const question = inviteQuestions.find(item => item.title === title);
+
+  return question?.topic || "این سؤال";
+}
+
+function buildOpeners(name, similar, different) {
+  const openers = [];
+
+  if (similar[0]) {
+    openers.push(
+      `سلام ${name} 😄 توی بازی هر دومون برای «${topicOf(similar[0].title)}» گفتیم «${similar[0].answer}»! ماجراش چیه؟`
+    );
+  }
+
+  if (different[0]) {
+    openers.push(
+      `سلام ${name} 😏 من برای «${topicOf(different[0].title)}» گفتم «${different[0].mine}» ولی تو «${different[0].theirs}»! باید یه روز بشینیم بحثشو بکنیم.`
+    );
+  }
+
+  openers.push(
+    `سلام ${name} 😄 بازیت باحال بود! یه سؤال دیگه ازم بپرس ببینیم چی درمیاد.`
+  );
+
+  return openers.slice(0, 3);
+}
+
+function openChatWith(inviter, draft) {
+  try {
+    sessionStorage.setItem(
+      "selectedUser",
+      JSON.stringify({
+        id: inviter.id,
+        firstName: inviter.firstName || "",
+        lastName: ""
+      })
+    );
+
+    if (draft) sessionStorage.setItem("chatDraft", draft);
+  } catch (error) {
+    console.warn(error);
+  }
+
+  window.location.href = "./chat.html";
+}
+
+function showOpeners(name, similar, different) {
+  inviteOpeners.replaceChildren();
+
+  buildOpeners(name, similar, different).forEach(text => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "invite-opener";
+    button.textContent = text;
+
+    button.addEventListener("click", () => {
+      if (resultInviter?.id) openChatWith(resultInviter, text);
+    });
+
+    inviteOpeners.appendChild(button);
+  });
+
+  inviteOpenersGroup.hidden = false;
 }
 
 inviteChatButton.addEventListener("click", () => {
@@ -787,7 +862,29 @@ async function initializeGame() {
     finishGame();
   } else {
     showQuestion();
+    maybeShowIntro();
   }
 }
+
+// کسی که با لینک دعوت میاد و هنوز شروع نکرده، اول یه معرفی کوتاه می‌بینه
+function maybeShowIntro() {
+  let inviter = null;
+
+  try {
+    inviter = sessionStorage.getItem("redBlackInviter");
+  } catch (error) {
+    inviter = null;
+  }
+
+  if (!inviter || answers.length > 0 || registrationMessage.hidden === false) {
+    return;
+  }
+
+  inviteIntro.hidden = false;
+}
+
+introStartButton.addEventListener("click", () => {
+  inviteIntro.hidden = true;
+});
 
 initializeGame();
