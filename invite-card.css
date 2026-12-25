@@ -1,0 +1,16 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0c0809;color:#f7eeee;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8}
+main{max-width:430px;margin:auto;padding:16px}
+.poster{background:linear-gradient(115deg,#c8102e 50%,#000 50%);border:1px solid #5c1a24;border-radius:24px 24px 4px 4px;padding:40px 16px 12px;text-align:center}
+.logo{direction:ltr;font:900 46px/1 Arial Black,sans-serif;display:flex;justify-content:center;gap:14px}
+.logo b{color:#000}.logo i{color:#e3203f;font-style:normal}.logo b,.logo i{flex:1}.logo b{text-align:right}.logo i{text-align:left}
+h1{font-size:24px}h2{font-size:17px;margin-top:24px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.levels label{border:1px solid #47262b;border-radius:12px;padding:10px;display:grid}
+.levels label:has(:checked){border-color:#e3203f;background:#2a0d13}
+fieldset{border:0;padding:0}fieldset label{display:inline-block;margin:4px;padding:4px 10px;border:1px solid #47262b;border-radius:20px}
+input{accent-color:#e3203f}
+#link{width:100%;padding:10px}
+ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}li{border:1px solid #8d2434;border-radius:20px;padding:2px 12px}
+button,.button{display:block;width:100%;margin:16px 0;padding:13px;border:0;border-radius:12px;background:#c8102e;color:#fff;font:700 16px inherit;text-align:center;text-decoration:none}
+a{color:#ff8a9b;display:block;text-align:center;margin:8px}
