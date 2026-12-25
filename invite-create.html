@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ساخت دعوت‌نامه | Red Black</title>
+<meta property="og:title" content="ساخت دعوت‌نامه | Red Black">
+<meta property="og:description" content="یک دعوت‌نامه‌ی بازی از سایت ردبلک">
+<link rel="stylesheet" href="./invite-card.css">
+</head>
+<body>
+<main>
+<header class="poster"><div class="logo"><b>RED</b><i>BLACK</i></div><p>بازی آشنایی ردبلک</p></header>
+<h1>چقدر با هم راحتید؟</h1>
+<div id="levels" class="levels"></div>
+<h2>چی توی کارتت دیده بشه؟</h2>
+<div id="bio"></div>
+<button id="create">ساخت دعوت‌نامه</button>
+<section id="done" hidden>
+<input id="link" readonly dir="ltr">
+<button id="share">ارسال لینک</button>
+<a id="preview">دیدن کارت</a>
+<a id="answer">جواب دادن به سؤال‌های همین سطح</a>
+</section>
+<p id="status" role="status"></p>
+</main>
+<script type="module" src="./invite-create.js"></script>
+</body>
+</html>
