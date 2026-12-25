@@ -1,4 +1,5 @@
-export const inviteQuestions = [
+import { LEVELS } from "./invite-levels.js";
+const baseQuestions = [
   {
     id: "c1",
     category: "اولین برداشت",
@@ -132,9 +133,7 @@ export const inviteQuestions = [
 ];
 
 // پیدا کردن یک سؤال با شناسه
-export function getInviteQuestion(questionId) {
-  return inviteQuestions.find(question => question.id === questionId);
-}
+
 
 // پیدا کردن متن یک گزینه با شناسه
 export function getInviteOption(optionId) {
@@ -148,3 +147,23 @@ export function getInviteOption(optionId) {
 
   return null;
 }
+
+function readLevel() {
+  if (typeof window === "undefined") return "";
+  let level = new URLSearchParams(window.location.search).get("level");
+  try {
+    if (level) sessionStorage.setItem("redBlackInviteLevel", level);
+    else if (sessionStorage.getItem("redBlackInviter")) level = sessionStorage.getItem("redBlackInviteLevel");
+  } catch (error) {}
+  return LEVELS[level] ? level : "";
+}
+
+export const inviteLevel = readLevel();
+export const inviteQuestions = LEVELS[inviteLevel]?.questions || baseQuestions;
+export const allInviteQuestions = [
+  ...baseQuestions,
+  ...Object.values(LEVELS).flatMap(item => item.questions)
+];
+export const getInviteQuestion = id =>
+  allInviteQuestions.find(question => question.id === id) || null;
+
