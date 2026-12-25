@@ -2,6 +2,7 @@ import { adminDb } from "../lib/firebaseAdmin.js";
 import { requireUid } from "../lib/session.js";
 import { getFeatureCode } from "../feature-codes.js";
 import { handleInvite, handleInviteVisit, handleInviteResult } from "../lib/invite.js";
+import { handleInviteCard } from "../lib/inviteCard.js";
 import { handleDashboard } from "../lib/dashboard.js";
 
 export default async function handler(req, res) {
@@ -15,6 +16,10 @@ export default async function handler(req, res) {
   }
 
   // ثبت ورود دوست با لینک دعوت (بدون نیاز به ورود)
+  if (action === "card") {
+    return handleInviteCard(req, res);
+  }
+
   if (action === "invite_visit") {
     return handleInviteVisit(req, res);
   }
