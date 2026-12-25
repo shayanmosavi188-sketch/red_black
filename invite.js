@@ -1,5 +1,5 @@
 import { getCurrentUser, apiFetch } from "./auth-client.js";
-import { inviteQuestions, getInviteQuestion } from "./point-invit.js";
+import { inviteQuestions, getInviteQuestion, inviteLevel } from "./point-invit.js";
 // =====================================
 // عناصر صفحه
 // =====================================
@@ -33,7 +33,7 @@ const registrationButton = document.getElementById("registrationButton");
 // وضعیت بازی
 // =====================================
 
-const STORAGE_KEY = "redBlackInviteProgress";
+const STORAGE_KEY = "redBlackInviteProgress" + inviteLevel;
 const RETURN_KEY = "redBlackRegistrationReturn";
 
 // بعد از جواب دادن به سؤال ۴، مهمان باید ثبت‌نام کنه
@@ -90,7 +90,7 @@ function sanitizeAnswers(list) {
   list.forEach(item => {
     const answer = toAnswer(item?.questionId, item?.optionId);
 
-    if (answer && !seen.has(answer.questionId)) {
+    if (answer && inviteQuestions.some(q => q.id === answer.questionId) && !seen.has(answer.questionId)) {
       seen.add(answer.questionId);
       result.push(answer);
     }
@@ -608,7 +608,7 @@ async function showInviteResult() {
 
   try {
     const response = await apiFetch(
-      `/api/profile?action=invite_result&ref=${encodeURIComponent(inviter)}`
+      `/api/profile?action=invite_result&ref=${encodeURIComponent(inviter)}&level=${inviteLevel}`
     );
 
     const result = await response.json();
