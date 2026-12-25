@@ -890,6 +890,9 @@ async function copyText(text) {
 }
 
 inviteFriendButton.addEventListener("click", () => {
+  window.location.href = "invite-create.html";
+  return;
+
   const willOpen = inviteBox.hidden;
 
   inviteBox.hidden = !willOpen;
