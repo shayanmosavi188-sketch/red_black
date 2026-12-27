@@ -19,7 +19,8 @@ export default defineConfig({
         challengeResult: resolve(rootDir, "challenge-result.html"),
         invite: resolve(rootDir, "invite.html"),
         inviteCreate: resolve(rootDir, "invite-create.html"),
-        inviteCard: resolve(rootDir, "invite-card.html")
+        inviteCard: resolve(rootDir, "invite-card.html"),
+        inviteIntro: resolve(rootDir, "invite-intro.html")
       }
     }
   }
