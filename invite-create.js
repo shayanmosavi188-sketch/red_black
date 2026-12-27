@@ -56,7 +56,7 @@ $("create").onclick = async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ level: Number(level), bio })
     });
-    const url = `${location.origin}/invite-card.html?id=${id}`;
+    const url = `${location.origin}/i/${id}`;
     $("link").value = url;
     $("preview").href = url;
     $("answer").href = `invite.html?level=${level}`;
