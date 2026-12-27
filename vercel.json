@@ -1,10 +1,15 @@
-
 {
   "redirects": [
     {
       "source": "/",
       "destination": "/preferences.html",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/i/:id",
+      "destination": "/api/profile?action=card_page&id=:id"
     }
   ]
 }
